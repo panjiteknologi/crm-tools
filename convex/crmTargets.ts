@@ -589,6 +589,10 @@ const shiftYear = (date: string | undefined, diff: number) =>
     ? `${Number(date.slice(0, 4)) + diff}${date.slice(4)}`
     : date;
 
+// Tahap audit tahun berikutnya. Saat ini hanya SV2 -> RC; tahap lain disalin apa adanya.
+const nextTahapAudit = (tahap: string | undefined) =>
+  tahap?.trim().toUpperCase() === "SV2" ? "RC" : tahap;
+
 // Regenerate data: salin data tahun `fromYear` berstatus DONE menjadi data
 // tahun `toYear` berstatus WAITING. Satu halaman per panggilan (dipanggil
 // berulang dari client). Data yang sudah pernah di-regenerate dilewati.
@@ -628,6 +632,7 @@ export const regenerateCrmTargets = mutation({
         ...rest,
         tahun: args.toYear,
         status: "WAITING",
+        tahapAudit: nextTahapAudit(src.tahapAudit),
         expDate: shiftYear(src.expDate, diff),
         bulanAudit: shiftYear(src.bulanAudit, diff),
         bulanAuditSebelumnyaSustain: src.bulanAudit,

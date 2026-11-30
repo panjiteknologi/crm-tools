@@ -2636,7 +2636,7 @@ export default function CrmDataManagementPage() {
             <DialogDescription>
               Salin data tahun sumber berstatus DONE menjadi data tahun tujuan berstatus WAITING. Field proses
               (alasan, kunjungan, invoice, pembayaran, komisi, no. sertifikat, loss value) dikosongkan; EXP DATE
-              dan BULAN AUDIT digeser mengikuti selisih tahun. Data yang sudah pernah di-regenerate dilewati.
+              dan BULAN AUDIT digeser mengikuti selisih tahun. Tahap Audit SV2 otomatis menjadi RC. Data yang sudah pernah di-regenerate dilewati.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-3">
