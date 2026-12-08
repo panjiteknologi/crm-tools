@@ -48,6 +48,16 @@ import {
 
 
 // Helper functions to normalize provinsi and kota for flexible matching
+// Format Rupiah ringkas untuk angka besar di kartu sempit (M = miliar, Jt = juta): 19.852.453.902 -> "Rp 19,85 M", 278.100.000 -> "Rp 278,1 Jt"
+const formatRupiahRingkas = (value: number): string => {
+  const v = Math.round(value);
+  const abs = Math.abs(v);
+  const fmt = (n: number, digits: number) => n.toLocaleString('id-ID', { maximumFractionDigits: digits });
+  if (abs >= 1_000_000_000) return `Rp ${fmt(v / 1_000_000_000, 2)} M`;
+  if (abs >= 1_000_000) return `Rp ${fmt(v / 1_000_000, 1)} Jt`;
+  return `Rp ${v.toLocaleString('id-ID')}`;
+};
+
 const normalizeProvinsi = (str: string): string => {
   return str
     .toLowerCase()
@@ -2532,7 +2542,7 @@ export default function CrmDataManagementPage() {
               return (
                 <div className="space-y-4">
                   {/* Header - Desktop: Original Style, Mobile: Compact */}
-                  <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 lg:gap-4">
+                  <div className="flex flex-col lg:flex-row lg:flex-wrap items-start lg:items-center justify-between gap-3 lg:gap-4">
                     <div className="flex items-center gap-2 lg:gap-3">
                       <div className="h-9 w-9 lg:h-12 lg:w-12 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0">
                         <BarChart3 className="h-4 w-4 lg:h-6 lg:w-6 text-white" />
@@ -2550,7 +2560,7 @@ export default function CrmDataManagementPage() {
                     </div>
 
                     {/* Stats Cards - Mobile: 2 columns grid, Desktop: horizontal flex */}
-                    <div className="grid grid-cols-2 lg:flex items-center gap-2 lg:gap-3 w-full lg:w-auto">
+                    <div className="grid grid-cols-2 lg:flex items-center gap-2 lg:gap-3 w-full lg:w-auto lg:ml-auto">
 
                       {/* Total Sertifikat Card - Mobile Compact, Desktop Original */}
                       <div className="flex items-center gap-1.5 lg:gap-2 bg-gradient-to-r from-green-50 to-emerald-50 px-2 lg:px-3 py-1.5 lg:py-2 rounded-lg border border-green-200">
@@ -2591,12 +2601,12 @@ export default function CrmDataManagementPage() {
                           </div>
                         </div>
 
-                        {/* Desktop version - no background, inline text */}
+                        {/* Desktop version - no background, inline text (nowrap agar "Rp" tidak turun baris) */}
                         <div className="hidden lg:block text-right">
-                          <p className="text-3xl font-bold text-primary leading-tight">
+                          <p className="text-2xl min-[1700px]:text-3xl font-bold text-primary leading-tight whitespace-nowrap tabular-nums">
                             Rp {Math.round(totalNilaiKontrak * 0.9).toLocaleString('id-ID')}
                           </p>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs min-[1700px]:text-sm text-muted-foreground whitespace-nowrap">
                             Target Kontrak 90% dari <b>Rp {totalNilaiKontrak.toLocaleString('id-ID')}</b>
                           </p>
                         </div>
@@ -2667,9 +2677,10 @@ export default function CrmDataManagementPage() {
                       </div>
 
                       {/* Info (BOTTOM) */}
-                      <div className="flex-1 min-w-0 text-left md:text-center">
+                      <div className="@container flex-1 min-w-0 text-left md:text-center">
                         <span className="text-[10px] md:text-sm text-green-700 font-semibold block md:hidden">DONE</span>
-                        <div className="text-xs md:text-lg lg:text-lg font-bold text-green-800 truncate leading-tight">Rp {Math.round(filteredLanjutContracts).toLocaleString('id-ID')}</div>
+                        <div className="text-sm md:text-[clamp(1rem,14cqi,1.5rem)] font-bold text-green-800 whitespace-nowrap tabular-nums leading-tight" title={`Rp ${Math.round(filteredLanjutContracts).toLocaleString('id-ID')}`}>{formatRupiahRingkas(filteredLanjutContracts)}</div>
+                        <div className="text-[10px] font-medium text-green-800 opacity-70 whitespace-nowrap tabular-nums mt-0.5">Rp {Math.round(filteredLanjutContracts).toLocaleString('id-ID')}</div>
                         <span className="text-[9px] md:text-sm text-green-600 block mt-1 md:mt-2">
                           {allData.filter(t => {
                             const isDone = t.status === 'DONE';
@@ -2713,9 +2724,10 @@ export default function CrmDataManagementPage() {
                       </div>
 
                       {/* Info (BOTTOM) */}
-                      <div className="flex-1 min-w-0 text-left md:text-center">
+                      <div className="@container flex-1 min-w-0 text-left md:text-center">
                         <span className="text-[10px] md:text-sm text-blue-700 font-semibold block md:hidden">PROSES</span>
-                        <div className="text-xs md:text-lg lg:text-lg font-bold text-blue-800 truncate leading-tight">Rp {Math.round(prosesContracts).toLocaleString('id-ID')}</div>
+                        <div className="text-sm md:text-[clamp(1rem,14cqi,1.5rem)] font-bold text-blue-800 whitespace-nowrap tabular-nums leading-tight" title={`Rp ${Math.round(prosesContracts).toLocaleString('id-ID')}`}>{formatRupiahRingkas(prosesContracts)}</div>
+                        <div className="text-[10px] font-medium text-blue-800 opacity-70 whitespace-nowrap tabular-nums mt-0.5">Rp {Math.round(prosesContracts).toLocaleString('id-ID')}</div>
                         <span className="text-[9px] md:text-sm text-blue-600 block mt-1 md:mt-2">
                           {filteredTargets.filter(t => {
                             const matchesStatus = t.status === 'PROSES';
@@ -2750,9 +2762,10 @@ export default function CrmDataManagementPage() {
                       </div>
 
                       {/* Info (BOTTOM) */}
-                      <div className="flex-1 min-w-0 text-left md:text-center">
+                      <div className="@container flex-1 min-w-0 text-left md:text-center">
                         <span className="text-[10px] md:text-sm text-orange-700 font-semibold block md:hidden">SUSPEND</span>
-                        <div className="text-xs md:text-lg lg:text-lg font-bold text-orange-800 truncate leading-tight">Rp {Math.round(suspendContracts).toLocaleString('id-ID')}</div>
+                        <div className="text-sm md:text-[clamp(1rem,14cqi,1.5rem)] font-bold text-orange-800 whitespace-nowrap tabular-nums leading-tight" title={`Rp ${Math.round(suspendContracts).toLocaleString('id-ID')}`}>{formatRupiahRingkas(suspendContracts)}</div>
+                        <div className="text-[10px] font-medium text-orange-800 opacity-70 whitespace-nowrap tabular-nums mt-0.5">Rp {Math.round(suspendContracts).toLocaleString('id-ID')}</div>
                         <span className="text-[9px] md:text-sm text-orange-600 block mt-1 md:mt-2">
                           {filteredTargets.filter(t => {
                             const matchesStatus = t.status === 'SUSPEND';
@@ -2787,9 +2800,10 @@ export default function CrmDataManagementPage() {
                       </div>
 
                       {/* Info (BOTTOM) */}
-                      <div className="flex-1 min-w-0 text-left md:text-center">
+                      <div className="@container flex-1 min-w-0 text-left md:text-center">
                         <span className="text-[10px] md:text-sm text-red-700 font-semibold block md:hidden">LOSS</span>
-                        <div className="text-xs md:text-lg lg:text-lg font-bold text-red-800 truncate leading-tight">Rp {Math.round(lossContracts).toLocaleString('id-ID')}</div>
+                        <div className="text-sm md:text-[clamp(1rem,14cqi,1.5rem)] font-bold text-red-800 whitespace-nowrap tabular-nums leading-tight" title={`Rp ${Math.round(lossContracts).toLocaleString('id-ID')}`}>{formatRupiahRingkas(lossContracts)}</div>
+                        <div className="text-[10px] font-medium text-red-800 opacity-70 whitespace-nowrap tabular-nums mt-0.5">Rp {Math.round(lossContracts).toLocaleString('id-ID')}</div>
                         <span className="text-[9px] md:text-sm text-red-600 block mt-1 md:mt-2">
                           {filteredTargets.filter(t => {
                             const matchesStatus = t.status === 'LOSS';
@@ -2824,9 +2838,10 @@ export default function CrmDataManagementPage() {
                       </div>
 
                       {/* Info (BOTTOM) */}
-                      <div className="flex-1 min-w-0 text-left md:text-center">
+                      <div className="@container flex-1 min-w-0 text-left md:text-center">
                         <span className="text-[10px] md:text-sm text-gray-600 font-medium block md:hidden">WAITING</span>
-                        <div className="text-xs md:text-lg lg:text-lg font-bold text-gray-700 truncate">Rp {Math.round(waitingContracts).toLocaleString('id-ID')}</div>
+                        <div className="text-sm md:text-[clamp(1rem,14cqi,1.5rem)] font-bold text-gray-700 whitespace-nowrap tabular-nums leading-tight" title={`Rp ${Math.round(waitingContracts).toLocaleString('id-ID')}`}>{formatRupiahRingkas(waitingContracts)}</div>
+                        <div className="text-[10px] font-medium text-gray-700 opacity-70 whitespace-nowrap tabular-nums mt-0.5">Rp {Math.round(waitingContracts).toLocaleString('id-ID')}</div>
                         <span className="text-[9px] md:text-sm text-gray-600 block mt-1 md:mt-2">
                           {filteredTargets.filter(t => {
                             const matchesStatus = t.status === 'WAITING';
@@ -3164,36 +3179,36 @@ export default function CrmDataManagementPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
 
                     {/* Target Card */}
-                    <div className="p-2.5 sm:p-5 bg-gradient-to-br from-blue-50 to-blue-100/80 rounded-lg border border-blue-200 shadow-sm">
+                    <div className="@container p-2.5 sm:p-5 bg-gradient-to-br from-blue-50 to-blue-100/80 rounded-lg border border-blue-200 shadow-sm">
                       <p className="text-xs sm:text-sm text-blue-600 font-semibold">Total Target</p>
-                      <p className="text-base sm:text-2xl lg:text-3xl font-bold text-blue-700 mt-1 sm:mt-2 leading-tight">
+                      <p className="text-base sm:text-[clamp(1rem,9.5cqi,1.875rem)] whitespace-nowrap tabular-nums font-bold text-blue-700 mt-1 sm:mt-2 leading-tight">
                         Rp {Math.round(grandTotalTarget * 0.9).toLocaleString('id-ID')}
                       </p>
                       <p className="text-[10px] sm:text-xs text-blue-600 mt-1">(90% dari Rp {Math.round(grandTotalTarget).toLocaleString('id-ID')})</p>
                     </div>
 
                     {/* Pencapaian Card */}
-                    <div className="p-2.5 sm:p-5 bg-gradient-to-br from-green-50 to-green-100/80 rounded-lg border border-green-200 shadow-sm">
+                    <div className="@container p-2.5 sm:p-5 bg-gradient-to-br from-green-50 to-green-100/80 rounded-lg border border-green-200 shadow-sm">
                       <p className="text-xs sm:text-sm text-green-600 font-semibold">Total Pencapaian</p>
-                      <p className="text-base sm:text-2xl lg:text-3xl font-bold text-green-700 mt-1 sm:mt-2 leading-tight">
+                      <p className="text-base sm:text-[clamp(1rem,9.5cqi,1.875rem)] whitespace-nowrap tabular-nums font-bold text-green-700 mt-1 sm:mt-2 leading-tight">
                         Rp {grandTotalPencapaian.toLocaleString('id-ID')}
                       </p>
                       <p className="text-[10px] sm:text-xs text-green-600 mt-1">Dari hargaTerupdate</p>
                     </div>
 
                     {/* Companies Card */}
-                    <div className="p-2.5 sm:p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
+                    <div className="@container p-2.5 sm:p-5 bg-white rounded-lg border border-gray-200 shadow-sm">
                       <p className="text-xs sm:text-sm text-gray-600 font-semibold">Total Perusahaan</p>
-                      <p className="text-base sm:text-2xl lg:text-3xl font-bold text-primary mt-1 sm:mt-2 leading-tight">
+                      <p className="text-base sm:text-[clamp(1rem,9.5cqi,1.875rem)] whitespace-nowrap tabular-nums font-bold text-primary mt-1 sm:mt-2 leading-tight">
                         {totalFilteredCompanies}
                       </p>
                       <p className="text-[10px] sm:text-xs text-gray-500 mt-1">Perusahaan</p>
                     </div>
 
                     {/* Rata-rata Pencapaian Card */}
-                    <div className="p-2.5 sm:p-5 bg-gradient-to-br from-purple-50 to-indigo-100/80 rounded-lg border border-purple-200 shadow-sm">
+                    <div className="@container p-2.5 sm:p-5 bg-gradient-to-br from-purple-50 to-indigo-100/80 rounded-lg border border-purple-200 shadow-sm">
                       <p className="text-xs sm:text-sm text-purple-600 font-semibold">Rata-rata Pencapaian</p>
-                      <p className="text-base sm:text-2xl lg:text-3xl font-bold text-purple-700 mt-1 sm:mt-2 leading-tight">
+                      <p className="text-base sm:text-[clamp(1rem,9.5cqi,1.875rem)] whitespace-nowrap tabular-nums font-bold text-purple-700 mt-1 sm:mt-2 leading-tight">
                         Rp {
                           (() => {
                             // Hitung jumlah bulan yang punya data pencapaian

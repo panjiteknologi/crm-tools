@@ -209,7 +209,7 @@ export function TrenBulananChart({ crmData, kategoriProduk, bulanTtdEnabled, bul
         {/* Summary table */}
         {chartData && (
           <div className="mt-5 overflow-x-auto rounded-lg border border-gray-100">
-            <table className="w-full text-sm border-collapse">
+            <table className="w-full text-sm border-collapse whitespace-nowrap">
               <thead>
                 <tr className="bg-purple-50 border-b border-purple-200">
                   <th className="text-left font-semibold text-purple-700 px-3 py-2 w-20 sticky left-0 bg-purple-50">Tahun</th>

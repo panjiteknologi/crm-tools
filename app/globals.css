@@ -353,3 +353,20 @@
     }
   }
 }
+
+/* ------------------------------------------------------------------
+ * App zoom untuk layar desktop sempit (mis. laptop 14").
+ * --app-zoom & data-app-zoom di-set oleh script di app/layout.tsx.
+ * Zoom dipasang di wrapper konten (bukan <html>) agar popup/dialog Radix
+ * yang di-portal ke <body> tetap di posisi yang benar.
+ * Dengan CSS zoom, unit vh ikut mengecil, jadi elemen setinggi layar
+ * dikompensasi agar tetap memenuhi viewport.
+ * ------------------------------------------------------------------ */
+html[data-app-zoom] .app-zoom-root { zoom: var(--app-zoom); }
+html[data-app-zoom] .app-zoom-root .h-screen { height: calc(100vh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .min-h-screen { min-height: calc(100vh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .max-h-screen { max-height: calc(100vh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .h-svh { height: calc(100svh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .min-h-svh { min-height: calc(100svh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .h-dvh { height: calc(100dvh / var(--app-zoom)); }
+html[data-app-zoom] .app-zoom-root .min-h-dvh { min-height: calc(100dvh / var(--app-zoom)); }
