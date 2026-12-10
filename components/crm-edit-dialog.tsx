@@ -254,6 +254,22 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
     }
   }, [target, normalizeForSelect]);
 
+  // Foto bukti tidak ikut dimuat di daftar data (terlalu besar), jadi diambil
+  // terpisah saat dialog dibuka. Foto hanya dikirim saat disimpan bila diubah
+  // di form ini, supaya foto lama tidak terhapus.
+  const [fotoTouched, setFotoTouched] = useState(false);
+  const fotoFromServer = useQuery(
+    api.crmTargets.getCrmTargetFoto,
+    open && target?._id ? { id: target._id as Id<"crmTargets"> } : 'skip'
+  );
+  useEffect(() => {
+    setFotoTouched(false);
+  }, [target?._id]);
+  useEffect(() => {
+    if (fotoTouched || fotoFromServer === undefined) return;
+    setFormData(prev => ({ ...prev, fotoBuktiKunjungan: fotoFromServer ?? '' }));
+  }, [fotoFromServer, fotoTouched, target]);
+
   // Auto-calculate trimming and loss when hargaKontrak or hargaTerupdate changes
   useEffect(() => {
     const hargaKontrakNum = parseFloat(cleanNumber(formData.hargaKontrak));
@@ -396,7 +412,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         tanggalKunjungan: formData.tanggalKunjungan || null,
         statusKunjungan: formData.statusKunjungan || null,
         catatanKunjungan: formData.catatanKunjungan || null,
-        fotoBuktiKunjungan: formData.fotoBuktiKunjungan || null,
+        fotoBuktiKunjungan: fotoTouched ? (formData.fotoBuktiKunjungan || null) : undefined,
         // @ts-ignore - Fields exist in schema but types not updated yet
         bulanAuditSebelumnyaSustain: formData.bulanAuditSebelumnyaSustain || null,
         bulanAudit: formData.bulanAudit || null,
@@ -976,7 +992,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
                         <Input
                           type="text"
                           value={formData.fotoBuktiKunjungan}
-                          onChange={(e) => updateFormField('fotoBuktiKunjungan', e.target.value)}
+                          onChange={(e) => { setFotoTouched(true); updateFormField('fotoBuktiKunjungan', e.target.value); }}
                           placeholder="https://example.com/foto.jpg"
                           className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 h-9 text-sm"
                         />

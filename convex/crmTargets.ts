@@ -24,6 +24,37 @@ export const getCrmTargetsPaginated = query({
   },
 });
 
+// Versi ringan untuk tabel/daftar: foto bukti kunjungan (base64, bisa ratusan KB
+// per baris dan ~80% dari total ukuran tabel) tidak dikirim ke klien. Sebagai
+// gantinya ada flag hasFotoBukti; fotonya diambil per baris lewat getCrmTargetFoto.
+export const getCrmTargetsLitePaginated = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    const result = await ctx.db
+      .query("crmTargets")
+      .order("desc")
+      .paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: result.page.map(({ fotoBuktiKunjungan, ...rest }) => ({
+        ...rest,
+        hasFotoBukti: !!fotoBuktiKunjungan,
+      })),
+    };
+  },
+});
+
+// Ambil foto bukti kunjungan satu data (dipakai saat dialog edit dibuka)
+export const getCrmTargetFoto = query({
+  args: { id: v.id("crmTargets") },
+  handler: async (ctx, args) => {
+    const target = await ctx.db.get(args.id);
+    return target?.fotoBuktiKunjungan ?? null;
+  },
+});
+
 // Get all CRM targets (alias for getCrmTargets)
 export const list = query({
   args: {},

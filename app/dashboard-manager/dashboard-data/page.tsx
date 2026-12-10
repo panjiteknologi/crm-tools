@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Search, Filter, BarChart3, ChevronDown, ChevronRight, Users, Building2, X, SlidersHorizontal, RotateCcw, ArrowUp, Scissors, TrendingDown, Gift, Wallet, Info } from 'lucide-react';
+import { Search, Filter, BarChart3, ChevronDown, ChevronRight, Users, Building2, X, SlidersHorizontal, RotateCcw, ArrowUp, Scissors, TrendingDown, Gift, Wallet, Info, Layers } from 'lucide-react';
 import { CrmDataTable } from '@/components/crm-data-table';
 import type { CrmTarget } from '@/lib/crm-types';
 import indonesiaData from '@/data/indonesia-provinsi-kota.json';
@@ -29,6 +29,7 @@ import { ChartCardAssociateMonthly } from '@/components/chart-card-associate-mon
 import { ChartCardStandarDistribution } from '@/components/chart-card-standar-distribution';
 import { ChartCardEaCodeDistribution } from '@/components/chart-card-ea-code-distribution';
 import { ChartCardTr } from '@/components/chart-card-tr';
+import { ChartCardSegmentDistribution, SegmentChartTypeToggle } from '@/components/chart-card-segment-distribution';
 import { useGlobalFilter } from '@/lib/global-filter-context';
 import { ChartCardParetoAlasan } from '@/components/chart-card-pareto-alasan';
 import { TrenBulananChart } from '@/components/TrenBulananChart';
@@ -149,6 +150,7 @@ export default function CrmDataManagementPage() {
   const [selectedStandarChartType, setSelectedStandarChartType] = useState<string>('bar');
   const [selectedEaCodeChartType, setSelectedEaCodeChartType] = useState<string>('bar');
   const [selectedTrChartType, setSelectedTrChartType] = useState<string>('bar');
+  const [selectedSegmentChartType, setSelectedSegmentChartType] = useState<string>('bar');
   const [activeFilterSheet, setActiveFilterSheet] = useState<string | null>(null);
 
   // Comprehensive Filters
@@ -5355,6 +5357,144 @@ export default function CrmDataManagementPage() {
                 { label: 'NILAI BERSIH', desc: 'Trimming − Loss − Cashback (dihitung per bulan).', color: 'green' },
                 { label: 'ACUAN WAKTU', desc: 'bulanTtdNotif — filter bulan TTD aktif digunakan.', color: 'purple' },
                 { label: 'FILTER AKTIF', desc: 'Semua filter utama: bulan TTD range, kategori produk, PIC CRM.', color: 'gray' },
+              ]}
+            />
+          </div>
+        </Card>
+
+        {/* Segment Client Distribution */}
+        <Card id="pptx-chart-segment" className="relative">
+          <CardHeader>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950">
+                    <Layers className="h-4 w-4 text-purple-700 dark:text-purple-300" />
+                  </div>
+                  Distribusi Segment Client
+                </CardTitle>
+                <CardDescription className="mt-1.5">
+                  Nominal per segment klien · {filterStatus !== 'all' ? `Status ${filterStatus.toUpperCase()}` : 'Semua status'}
+                </CardDescription>
+              </div>
+              <SegmentChartTypeToggle value={selectedSegmentChartType} onChange={setSelectedSegmentChartType} />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              // Filter sama dengan EA Code Distribution
+              const dataForSegment = (crmTargets || []).filter(t => {
+                // Filter tahun
+                const matchesTahun = filterTahun === 'all' || t.tahun === filterTahun;
+                // Filter by status - if 'all' show all data, otherwise filter by selected status
+                const matchesStatus = filterStatus === 'all' || t.status === filterStatus;
+
+                // Filter Bulan Exp Date
+                let matchesBulanExp = true;
+                const shouldApplyBulanExpToDone = !filterBulanTTDEnabled;
+                const isNotDoneStatus = t.status !== 'DONE';
+                const shouldFilterExp = (isNotDoneStatus || shouldApplyBulanExpToDone) && filterBulanExpEnabled && (filterFromBulanExp !== 'all' || filterToBulanExp !== 'all');
+
+                if (shouldFilterExp) {
+                  const bulanNameToNum: { [key: string]: number } = {
+                    'januari': 1, 'februari': 2, 'maret': 3, 'april': 4, 'mei': 5, 'juni': 6,
+                    'juli': 7, 'agustus': 8, 'september': 9, 'oktober': 10, 'november': 11, 'desember': 12,
+                    'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+                    'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12
+                  };
+
+                  let bulanExpNum = 0;
+                  const bulanExpLower = (t.bulanExpDate || '').toLowerCase().trim();
+
+                  if (bulanExpLower) {
+                    const parsedNum = parseInt(bulanExpLower);
+                    if (!isNaN(parsedNum)) {
+                      bulanExpNum = parsedNum;
+                    } else if (bulanNameToNum[bulanExpLower]) {
+                      bulanExpNum = bulanNameToNum[bulanExpLower];
+                    }
+                  }
+
+                  const fromMonth = filterFromBulanExp !== 'all' ? parseInt(filterFromBulanExp) : 1;
+                  const toMonth = filterToBulanExp !== 'all' ? parseInt(filterToBulanExp) : 12;
+
+                  matchesBulanExp = bulanExpNum > 0 && bulanExpNum >= fromMonth && bulanExpNum <= toMonth;
+                }
+
+                // Filter Tipe Produk
+                let matchesTipeProduk = true;
+                if (filterTipeProduk !== 'all') {
+                  const produkUpper = (t.produk || '').toUpperCase();
+                  if (filterTipeProduk === 'ISO') {
+                    matchesTipeProduk = produkUpper.includes('ISO');
+                  } else if (filterTipeProduk === 'SUSTAIN') {
+                    matchesTipeProduk = produkUpper.includes('ISPO');
+                  }
+                }
+
+                // Filter Kategori Produk
+                let matchesKategoriProduk = true;
+                if (filterKategoriProduk !== 'SEMUA') {
+                  const stdCode = (t.std || '').trim();
+                  const standar = masterStandarData.standar.find((s: any) => s.kode === stdCode);
+                  if (standar) {
+                    matchesKategoriProduk = standar.kategori_produk === filterKategoriProduk;
+                  } else {
+                    matchesKategoriProduk = false;
+                  }
+                }
+
+                const matchesStandar = filterStandar === 'all' || t.std === filterStandar;
+
+                return matchesTahun && matchesStatus && matchesBulanExp && matchesTipeProduk && matchesKategoriProduk && matchesStandar;
+              });
+
+              // Kelompokkan per segment (tidak peka huruf besar/kecil)
+              // Nominal: DONE pakai hargaTerupdate, status lain pakai hargaKontrak
+              const segmentTotals = new Map<string, { segment: string; nominal: number; count: number; companies: Set<string> }>();
+              let unassignedCount = 0;
+              let unassignedNominal = 0;
+              dataForSegment.forEach(t => {
+                const nominal = t.status === 'DONE' ? (t.hargaTerupdate || 0) : (t.hargaKontrak || 0);
+                const segment = (t.segment || '').trim();
+                if (!segment) {
+                  unassignedCount += 1;
+                  unassignedNominal += nominal;
+                  return;
+                }
+                const key = segment.toLowerCase();
+                const entry = segmentTotals.get(key) ?? { segment, nominal: 0, count: 0, companies: new Set<string>() };
+                entry.nominal += nominal;
+                entry.count += 1;
+                if (t.namaPerusahaan) entry.companies.add(t.namaPerusahaan);
+                segmentTotals.set(key, entry);
+              });
+
+              const segmentData = Array.from(segmentTotals.values())
+                .map(e => ({ segment: e.segment, nominal: e.nominal, count: e.count, companyCount: e.companies.size }))
+                .sort((a, b) => b.nominal - a.nominal);
+
+              return (
+                <ChartCardSegmentDistribution
+                  data={segmentData}
+                  chartType={selectedSegmentChartType}
+                  unassignedCount={unassignedCount}
+                  unassignedNominal={unassignedNominal}
+                />
+              );
+            })()}
+          </CardContent>
+          <div className="absolute bottom-3 right-3 z-10">
+            <PanduanInfo
+              title="Distribusi Segment Client"
+              headerFrom="from-violet-600"
+              headerTo="to-purple-500"
+              items={[
+                { label: 'SEGMENT', desc: 'Sektor industri klien dari Master Data > Segment Klien.', color: 'purple' },
+                { label: 'NOMINAL', desc: 'Total nilai (Rp) per segment: DONE pakai harga terupdate, status lain pakai harga kontrak.', color: 'blue' },
+                { label: 'PIE', desc: 'Menampilkan 9 segment terbesar, sisanya digabung jadi "Lainnya".', color: 'amber' },
+                { label: 'FILTER AKTIF', desc: 'Tahun, bulan EXP, status, tipe & kategori produk, standar.', color: 'green' },
+                { label: 'SUMBER', desc: 'Field "segment" pada data CRM. Data tanpa segment dihitung terpisah.', color: 'gray' },
               ]}
             />
           </div>

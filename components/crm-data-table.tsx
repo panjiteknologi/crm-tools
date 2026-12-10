@@ -214,6 +214,50 @@ const BASE_COLUMN_IDS = [
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Warna badge Segment Klien: tetap per segment supaya mudah dikenali sekilas.
+const SEGMENT_STYLES: Record<string, { pill: string; dot: string }> = {
+  "other services":                { pill: "bg-slate-50 text-slate-700 ring-slate-200",       dot: "bg-slate-400" },
+  "natural resources":             { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200", dot: "bg-emerald-500" },
+  "manufacture":                   { pill: "bg-amber-50 text-amber-800 ring-amber-200",       dot: "bg-amber-500" },
+  "construction":                  { pill: "bg-orange-50 text-orange-700 ring-orange-200",    dot: "bg-orange-500" },
+  "digital / technology industry": { pill: "bg-sky-50 text-sky-700 ring-sky-200",             dot: "bg-sky-500" },
+  "government":                    { pill: "bg-red-50 text-red-700 ring-red-200",             dot: "bg-red-500" },
+  "financial industry":            { pill: "bg-violet-50 text-violet-700 ring-violet-200",    dot: "bg-violet-500" },
+  "healthcare & nutrition":        { pill: "bg-rose-50 text-rose-700 ring-rose-200",          dot: "bg-rose-500" },
+  "supply chain":                  { pill: "bg-teal-50 text-teal-700 ring-teal-200",          dot: "bg-teal-500" },
+  "bumn":                          { pill: "bg-blue-50 text-blue-700 ring-blue-200",          dot: "bg-blue-600" },
+  "education":                     { pill: "bg-lime-50 text-lime-800 ring-lime-200",          dot: "bg-lime-500" },
+  "non segment":                   { pill: "bg-zinc-50 text-zinc-500 ring-zinc-200",          dot: "bg-zinc-300" },
+};
+// Segment baru (belum ada di daftar di atas) dapat warna tetap dari hash namanya.
+const SEGMENT_FALLBACK = [
+  { pill: "bg-indigo-50 text-indigo-700 ring-indigo-200",   dot: "bg-indigo-500" },
+  { pill: "bg-cyan-50 text-cyan-700 ring-cyan-200",         dot: "bg-cyan-500" },
+  { pill: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200", dot: "bg-fuchsia-500" },
+  { pill: "bg-pink-50 text-pink-700 ring-pink-200",         dot: "bg-pink-500" },
+  { pill: "bg-yellow-50 text-yellow-800 ring-yellow-200",   dot: "bg-yellow-500" },
+  { pill: "bg-green-50 text-green-700 ring-green-200",      dot: "bg-green-500" },
+];
+function getSegmentStyle(value: string) {
+  const key = value.trim().toLowerCase();
+  if (SEGMENT_STYLES[key]) return SEGMENT_STYLES[key];
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return SEGMENT_FALLBACK[h % SEGMENT_FALLBACK.length];
+}
+function SegmentBadge({ value }: { value: string }) {
+  const style = getSegmentStyle(value);
+  return (
+    <span
+      title={value}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-semibold leading-tight ring-1 ring-inset ${style.pill}`}
+    >
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+      <span className="line-clamp-2 break-words">{value}</span>
+    </span>
+  );
+}
 function getStatusBadgeColor(s: string): string {
   switch ((s ?? "").toUpperCase()) {
     case "DONE":    return "bg-green-600 text-white border-green-600";
@@ -871,9 +915,9 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         return <Badge variant="outline" className={`text-[10px] font-semibold ${style}`}>{val}</Badge>;
       }, { size: 105 }),
       mkCol("grup", "Grup", undefined, { size: 90 }),
-      mkCol("segment", "Segment", v => v ? (
-        <Badge variant="outline" className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-200 whitespace-normal text-left">{String(v)}</Badge>
-      ) : "-", { size: 120 }),
+      mkCol("segment", "Segment", v => v ? <SegmentBadge value={String(v)} /> : (
+        <span className="text-muted-foreground">-</span>
+      ), { size: 150 }),
       mkCol("status", "Status", v => v ? (
         <Badge variant="outline" className={`text-[10px] ${getStatusBadgeColor(String(v))}`}>{String(v)}</Badge>
       ) : "-", { size: 85 }),
@@ -1062,7 +1106,9 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       mkCol("statusKunjungan", "Status Kunjungan", v => v ? (
         <Badge variant="outline" className={`text-[10px] ${getStatusKunjunganBadgeStyle(String(v))}`}>{String(v)}</Badge>
       ) : "-", { size: 120 }),
-      mkCol("fotoBuktiKunjungan", "Foto Bukti", undefined, { enableColumnFilter: false, enableGrouping: false, size: 100 }),
+      mkCol("fotoBuktiKunjungan", "Foto Bukti", (_v, row) => (row.original.hasFotoBukti || row.original.fotoBuktiKunjungan) ? (
+        <Badge variant="outline" className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">Ada foto</Badge>
+      ) : "-", { enableColumnFilter: false, enableGrouping: false, enableSorting: false, size: 100 }),
       mkCol("picDirect", "PIC Direct", v => <span>{String(v ?? "") || "-"}</span>, { size: 130 }),
       mkCol("noTelp", "No Telp", (v, row) => {
         const phone = String(v ?? "");

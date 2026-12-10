@@ -45,6 +45,8 @@ export interface CrmTarget {
   statusKunjungan?: string;
   catatanKunjungan?: string;
   fotoBuktiKunjungan?: string;
+  /** Diisi oleh query ringan (useAllCrmTargetsLite) sebagai pengganti fotoBuktiKunjungan */
+  hasFotoBukti?: boolean;
   picDirect?: string;
   noTelp?: string;
   email?: string;

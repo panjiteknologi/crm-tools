@@ -28,3 +28,27 @@ export function useAllCrmTargets(): CrmTarget[] | undefined {
 
   return results as unknown as CrmTarget[];
 }
+
+// Sama seperti useAllCrmTargets (seluruh data, jadi pencarian & filter tetap
+// mencakup semua baris), tapi tanpa foto bukti kunjungan yang memakan ~80%
+// ukuran data. Tiap baris membawa hasFotoBukti; fotonya diambil per baris
+// lewat api.crmTargets.getCrmTargetFoto saat dibutuhkan.
+export function useAllCrmTargetsLite(): CrmTarget[] | undefined {
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.crmTargets.getCrmTargetsLitePaginated,
+    {},
+    { initialNumItems: PAGE_SIZE }
+  );
+
+  useEffect(() => {
+    if (status === 'CanLoadMore') {
+      loadMore(PAGE_SIZE);
+    }
+  }, [status, loadMore]);
+
+  if (status === 'LoadingFirstPage' || status === 'CanLoadMore') {
+    return undefined;
+  }
+
+  return results as unknown as CrmTarget[];
+}
