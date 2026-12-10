@@ -25,6 +25,7 @@ import type * as kolaborasiCrm from "../kolaborasiCrm.js";
 import type * as kpiAnnual from "../kpiAnnual.js";
 import type * as kunjunganEngagementPartnership from "../kunjunganEngagementPartnership.js";
 import type * as masterAssociate from "../masterAssociate.js";
+import type * as masterSegmentKlien from "../masterSegmentKlien.js";
 import type * as migrate from "../migrate.js";
 import type * as monthlySummary from "../monthlySummary.js";
 import type * as notifications from "../notifications.js";
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   kpiAnnual: typeof kpiAnnual;
   kunjunganEngagementPartnership: typeof kunjunganEngagementPartnership;
   masterAssociate: typeof masterAssociate;
+  masterSegmentKlien: typeof masterSegmentKlien;
   migrate: typeof migrate;
   monthlySummary: typeof monthlySummary;
   notifications: typeof notifications;

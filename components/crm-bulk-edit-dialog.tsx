@@ -42,7 +42,7 @@ type EditableField =
   | "status" | "picCrm" | "sales" | "produk" | "namaAssociate" | "directOrAssociate" | "grup"
   | "bulanExpDate" | "tahun" | "category" | "kuadran" | "tahapAudit" | "alasan"
   | "luarKota" | "provinsi" | "kota" | "alamat"
-  | "akreditasi" | "catAkre" | "eaCode" | "std"
+  | "akreditasi" | "catAkre" | "eaCode" | "segment" | "std"
   | "iaDate" | "bulanAuditSebelumnyaSustain" | "expDate"
   | "bulanTtdNotif" | "bulanAudit" | "tanggalKunjungan"
   | "hargaKontrak" | "hargaTerupdate" | "cashback"
@@ -60,6 +60,7 @@ interface ColDef {
   type: CellType;
   options?: string[];
   isCurrency?: boolean;
+  allowCreate?: boolean; // boleh ketik nilai baru di luar pilihan
 }
 
 type RowEdits   = Partial<Record<EditableField, string>>;
@@ -80,9 +81,10 @@ interface CellComboboxProps {
   isDirty?: boolean;
   onEnterDown?: () => void;
   inputRef?: (el: HTMLInputElement | null) => void;
+  allowCreate?: boolean;
 }
 
-function CellCombobox({ value, options, onChange, isDirty, onEnterDown, inputRef }: CellComboboxProps) {
+function CellCombobox({ value, options, onChange, isDirty, onEnterDown, inputRef, allowCreate }: CellComboboxProps) {
   const [open, setOpen]     = useState(false);
   const [search, setSearch] = useState("");
   const [style, setStyle]   = useState<React.CSSProperties>({});
@@ -92,6 +94,9 @@ function CellCombobox({ value, options, onChange, isDirty, onEnterDown, inputRef
     () => options.filter(o => o.toLowerCase().includes(search.toLowerCase())),
     [options, search],
   );
+  const trimmedSearch = search.trim();
+  const canCreate = !!allowCreate && trimmedSearch !== ""
+    && !options.some(o => o.toLowerCase() === trimmedSearch.toLowerCase());
 
   const openDropdown = useCallback(() => {
     if (wrapRef.current) {
@@ -109,11 +114,14 @@ function CellCombobox({ value, options, onChange, isDirty, onEnterDown, inputRef
     if (e.key === "Escape")    { setOpen(false); e.currentTarget.blur(); }
     else if (e.key === "Enter") {
       e.preventDefault();
-      if (open && filtered.length > 0) select(filtered[0]);
+      const exact = filtered.find(o => o.toLowerCase() === trimmedSearch.toLowerCase());
+      if (open && exact) select(exact);
+      else if (open && canCreate) select(trimmedSearch);
+      else if (open && filtered.length > 0) select(filtered[0]);
       else { setOpen(false); onEnterDown?.(); }
     }
     else if (e.key === "ArrowDown" && !open) openDropdown();
-  }, [open, filtered, select, onEnterDown, openDropdown]);
+  }, [open, filtered, select, onEnterDown, openDropdown, canCreate, trimmedSearch]);
 
   const displayValue = open ? search : value;
 
@@ -148,8 +156,16 @@ function CellCombobox({ value, options, onChange, isDirty, onEnterDown, inputRef
           >
             ✕ Kosongkan
           </div>
+          {canCreate && (
+            <div
+              className="px-3 py-1.5 text-xs cursor-pointer select-none text-emerald-700 font-semibold hover:bg-emerald-50 border-b border-gray-100"
+              onPointerDown={e => { e.preventDefault(); select(trimmedSearch); }}
+            >
+              + Tambah &quot;{trimmedSearch}&quot;
+            </div>
+          )}
           {filtered.length === 0
-            ? <div className="px-3 py-2 text-xs text-muted-foreground italic">Tidak ada hasil</div>
+            ? canCreate ? null : <div className="px-3 py-2 text-xs text-muted-foreground italic">Tidak ada hasil</div>
             : filtered.map(opt => (
               <div key={opt}
                 className={cn(
@@ -274,6 +290,7 @@ function CellCalc({ value }: { value: string }) {
 export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulkEditDialogProps) {
   const updateMutation = useMutation(api.crmTargets.updateCrmTarget);
   const associates     = useQuery(api.masterAssociate.getAssociates);
+  const segments       = useQuery(api.masterSegmentKlien.getSegments);
 
   const salesOptions      = useMemo(() => masterSalesData.map(s => s.nama), []);
   const tahapanOptions    = useMemo(() => masterTahapanData.tahapan.map(t => t.nama), []);
@@ -283,6 +300,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
   const eaCodeOptions     = useMemo(() => masterEaCodeData.ea_code.map(e => e.ea_code), []);
   const stdOptions        = useMemo(() => masterStandarData.standar.map(s => s.kode), []);
   const associateOptions  = useMemo(() => associates?.map(a => a.nama) ?? [], [associates]);
+  const segmentOptions    = useMemo(() => segments?.map(sg => sg.nama) ?? [], [segments]);
   const provinsiOptions   = useMemo(() => Object.keys(indonesiaData).sort(), []);
   const allKotaOptions    = useMemo(() => {
     const all: string[] = [];
@@ -302,6 +320,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
     { key:"namaAssociate",     header:"Associate",        width:140, type:"combobox", options:associateOptions },
     { key:"directOrAssociate", header:"Direct/Assoc",     width:100, type:"combobox", options:DIRECT_ASSOC_OPTIONS },
     { key:"grup",              header:"Grup",             width:90,  type:"text" },
+    { key:"segment",           header:"Segment",          width:140, type:"combobox", options:segmentOptions, allowCreate:true },
     // ── Status ────────────────────────────────────────────────────────────
     { key:"status",            header:"Status",           width:100, type:"combobox", options:STATUS_OPTIONS },
     { key:"alasan",            header:"Alasan",           width:160, type:"combobox", options:alasanOptions },
@@ -350,7 +369,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
     { key:"noTelpKonsultan",   header:"Telp Konsultan",   width:130, type:"text" },
     { key:"emailKonsultan",    header:"Email Konsultan",  width:180, type:"text" },
   ], [salesOptions, associateOptions, tahapanOptions, kuadranOptions, alasanOptions,
-      akreditasiOptions, eaCodeOptions, stdOptions, provinsiOptions, allKotaOptions]);
+      akreditasiOptions, eaCodeOptions, segmentOptions, stdOptions, provinsiOptions, allKotaOptions]);
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [localRows, setLocalRows] = useState<CrmTarget[]>([]);
@@ -507,6 +526,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
           ...(e.akreditasi                !== undefined && { akreditasi:                s(e.akreditasi) }),
           ...(e.catAkre                   !== undefined && { catAkre:                   s(e.catAkre) }),
           ...(e.eaCode                    !== undefined && { eaCode:                    s(e.eaCode) }),
+          ...(e.segment                   !== undefined && { segment:                   s(e.segment) }),
           ...(e.std                       !== undefined && { std:                       s(e.std) }),
           ...(e.bulanExpDate              !== undefined && { bulanExpDate:              s(e.bulanExpDate) }),
           ...(e.tahun                     !== undefined && { tahun:                     s(e.tahun) }),
@@ -684,6 +704,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
                             <CellCombobox
                               value={val}
                               options={col.options ?? []}
+                              allowCreate={col.allowCreate}
                               onChange={v => setCellValue(row._id, field, v)}
                               isDirty={cellDirty}
                               onEnterDown={() => focusCell(rowIdx + 1, colIdx)}

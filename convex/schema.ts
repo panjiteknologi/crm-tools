@@ -147,6 +147,7 @@ export default defineSchema({
     akreditasi: v.optional(v.string()), // AKREDITASI (KAN, NON AKRE)
     catAkre: v.optional(v.string()), // CAT AKRE
     eaCode: v.optional(v.string()), // EA CODE
+    segment: v.optional(v.string()), // SEGMENT KLIEN (nama dari masterSegmentKlien)
     std: v.optional(v.string()), // STD (SMK3, HACCP, dll)
     iaDate: v.optional(v.string()), // IA DATE
     expDate: v.optional(v.string()), // EXP DATE
@@ -242,6 +243,17 @@ export default defineSchema({
     .index("by_kategori", ["kategori"])
     .index("by_status", ["status"])
     .index("by_creationTime", ["createdAt"]),
+
+  // Master Segment Klien (SUP, MIN, MFG, dll)
+  masterSegmentKlien: defineTable({
+    kode: v.string(), // Kode segment (huruf kapital, unik)
+    nama: v.string(), // Nama segment
+    deskripsi: v.optional(v.string()), // Deskripsi segment
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_kode", ["kode"])
+    .index("by_created", ["createdAt"]),
 
   // Table Flyers (upload flyer per bulan)
   flyers: defineTable({

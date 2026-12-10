@@ -167,6 +167,7 @@ const GROUPABLE_COLUMNS = [
   { id: "namaAssociate", label: "Associate" },
   { id: "directOrAssociate", label: "Direct/Assoc" },
   { id: "grup", label: "Grup" },
+  { id: "segment", label: "Segment" },
   { id: "status", label: "Status" },
   { id: "alasan", label: "Alasan" },
   { id: "category", label: "Category" },
@@ -201,7 +202,7 @@ const GROUPABLE_COLUMNS = [
 
 const BASE_COLUMN_IDS = [
   "namaPerusahaan", "tahun", "bulanExpDate", "produk", "picCrm", "sales",
-  "namaAssociate", "directOrAssociate", "grup", "status", "alasan",
+  "namaAssociate", "directOrAssociate", "grup", "segment", "status", "alasan",
   "catatanKunjungan", "category", "kuadran", "luarKota", "provinsi", "kota",
   "alamat", "akreditasi", "catAkre", "eaCode", "std", "iaDate",
   "bulanAuditSebelumnyaSustain", "expDate", "tahapAudit", "hargaKontrak",
@@ -547,6 +548,7 @@ function DetailDrawer({ target, open, onClose, onEdit, canEdit, isMobile, onWaCl
     { label: "Alamat", value: target.alamat ?? "-", span: true },
     { label: "Akreditasi", value: target.akreditasi ?? "-" },
     { label: "Cat Akre", value: target.catAkre ?? "-" },
+    { label: "Segment", value: target.segment ?? "-" },
     { label: "EA Code", value: target.eaCode ?? "-" },
     { label: "STD", value: target.std ?? "-" },
     { label: "IA Date", value: target.iaDate ?? "-" },
@@ -869,6 +871,9 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         return <Badge variant="outline" className={`text-[10px] font-semibold ${style}`}>{val}</Badge>;
       }, { size: 105 }),
       mkCol("grup", "Grup", undefined, { size: 90 }),
+      mkCol("segment", "Segment", v => v ? (
+        <Badge variant="outline" className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-200 whitespace-normal text-left">{String(v)}</Badge>
+      ) : "-", { size: 120 }),
       mkCol("status", "Status", v => v ? (
         <Badge variant="outline" className={`text-[10px] ${getStatusBadgeColor(String(v))}`}>{String(v)}</Badge>
       ) : "-", { size: 85 }),
@@ -1197,7 +1202,7 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       return {
         "Nama Perusahaan": d.namaPerusahaan, "Tahun": d.tahun ?? "", "Bulan Exp": d.bulanExpDate ?? "",
         "Produk": d.produk ?? "", "PIC CRM": d.picCrm ?? "", "Sales": d.sales ?? "",
-        "Associate": d.namaAssociate ?? "", "Direct/Assoc": d.directOrAssociate ?? "", "Grup": d.grup ?? "",
+        "Associate": d.namaAssociate ?? "", "Direct/Assoc": d.directOrAssociate ?? "", "Grup": d.grup ?? "", "Segment": d.segment ?? "",
         "Status": d.status ?? "", "Alasan": d.alasan ?? "", "Catatan": d.catatanKunjungan ?? "",
         "Category": d.category ?? "", "Kuadran": d.kuadran ?? "", "Luar Kota": d.luarKota ?? "",
         "Provinsi": d.provinsi ?? "", "Kota": d.kota ?? "", "Alamat": d.alamat ?? "",

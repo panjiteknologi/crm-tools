@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { paginationOptsValidator, PaginationResult } from "convex/server";
 import { action, mutation, query } from "./_generated/server";
+import { ensureSegmentInMaster } from "./masterSegmentKlien";
 import { api } from "./_generated/api";
 import { Doc } from "./_generated/dataModel";
 
@@ -241,6 +242,7 @@ export const createCrmTarget = mutation({
     akreditasi: v.optional(v.string()),
     catAkre: v.optional(v.string()),
     eaCode: v.optional(v.string()),
+    segment: v.optional(v.string()),
     std: v.optional(v.string()),
     iaDate: v.optional(v.string()),
     expDate: v.optional(v.string()),
@@ -276,9 +278,10 @@ export const createCrmTarget = mutation({
     const now = Date.now();
 
     // Filter out null values before insert (schema doesn't accept null)
-    const { created_by, statusInvoice, statusPembayaran, statusKomisi, ...rest } = args;
+    const { created_by, statusInvoice, statusPembayaran, statusKomisi, segment, ...rest } = args;
     const data: any = {
       ...rest,
+      segment: await ensureSegmentInMaster(ctx, segment),
       createdAt: now,
       updatedAt: now,
       updated_by: created_by,
@@ -325,6 +328,7 @@ export const updateCrmTarget = mutation({
     akreditasi: v.optional(v.union(v.string(), v.null())),
     catAkre: v.optional(v.union(v.string(), v.null())),
     eaCode: v.optional(v.union(v.string(), v.null())),
+    segment: v.optional(v.union(v.string(), v.null())),
     std: v.optional(v.union(v.string(), v.null())),
     iaDate: v.optional(v.union(v.string(), v.null())),
     expDate: v.optional(v.union(v.string(), v.null())),
@@ -363,6 +367,11 @@ export const updateCrmTarget = mutation({
     const existing = await ctx.db.get(id);
     if (!existing) {
       throw new Error("CRM Target not found");
+    }
+
+    // Segment baru otomatis didaftarkan ke master segment
+    if (typeof rest.segment === "string") {
+      rest.segment = (await ensureSegmentInMaster(ctx, rest.segment)) ?? null;
     }
 
     // Build updates object
@@ -438,6 +447,7 @@ export const bulkInsertCrmTargets = mutation({
         akreditasi: v.optional(v.string()),
         catAkre: v.optional(v.string()),
         eaCode: v.optional(v.string()),
+        segment: v.optional(v.string()),
         std: v.optional(v.string()),
         iaDate: v.optional(v.string()),
         expDate: v.optional(v.string()),
@@ -477,6 +487,7 @@ export const bulkInsertCrmTargets = mutation({
     for (const target of args.targets) {
       const id = await ctx.db.insert("crmTargets", {
         ...target,
+        segment: await ensureSegmentInMaster(ctx, target.segment),
         createdAt: now,
         updatedAt: now,
         updated_by: target.created_by,

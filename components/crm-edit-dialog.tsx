@@ -50,6 +50,7 @@ interface CrmTarget {
   akreditasi?: string;
   catAkre?: string;
   eaCode?: string;
+  segment?: string;
   std?: string;
   iaDate?: string;
   expDate?: string;
@@ -109,6 +110,7 @@ interface FormData {
   akreditasi: string;
   catAkre: string;
   eaCode: string;
+  segment: string;
   std: string;
   iaDate: string;
   expDate: string;
@@ -136,6 +138,7 @@ interface FormData {
 const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSuccess }: EditCrmDialogProps) => {
   const updateTargetMutation = useMutation(api.crmTargets.updateCrmTarget);
   const associates = useQuery(api.masterAssociate.getAssociates);
+  const segments = useQuery(api.masterSegmentKlien.getSegments);
 
   // Loading state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -162,6 +165,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
     akreditasi: '',
     catAkre: '',
     eaCode: '',
+    segment: '',
     std: '',
     iaDate: '',
     expDate: '',
@@ -223,6 +227,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         akreditasi: target.akreditasi || '',
         catAkre: target.catAkre || '',
         eaCode: target.eaCode || '',
+        segment: target.segment || '',
         std: target.std || '',
         iaDate: target.iaDate || '',
         expDate: target.expDate || '',
@@ -279,6 +284,10 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
     [formData.provinsi]
   );
   const alasanOptions = useMemo(() => masterAlasanData.alasan.map(item => item.alasan), []);
+  const segmentOptions = useMemo(
+    () => (segments || []).map(seg => ({ value: seg.nama, label: `${seg.nama} (${seg.kode})` })),
+    [segments]
+  );
   const associateOptions = useMemo(() => associates?.map(assoc => assoc.nama) || [], [associates]);
   const salesOptions = useMemo(() => masterSalesData.map(sales => sales.nama), []);
   const standarOptions = useMemo(() => masterStandarData.standar.map(std => std.kode), []);
@@ -370,6 +379,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         akreditasi: formData.akreditasi || null,
         catAkre: formData.catAkre || null,
         eaCode: formData.eaCode || null,
+        segment: formData.segment || null,
         std: formData.std || null,
         iaDate: formData.iaDate || null,
         expDate: formData.expDate || null,
@@ -693,6 +703,19 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
                       value={formData.grup || ''}
                       onChange={(e) => updateFormField('grup', e.target.value)}
                       placeholder="Masukkan grup"
+                      className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 h-9 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Segment Klien</Label>
+                    <SearchableSelect
+                      options={segmentOptions}
+                      value={formData.segment || ''}
+                      onChange={(value) => updateFormField('segment', value)}
+                      placeholder="Cari segment..."
+                      emptyText="Ketik untuk menambah segment baru"
+                      allowCreate
                       className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 h-9 text-sm"
                     />
                   </div>

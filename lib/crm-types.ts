@@ -22,6 +22,7 @@ export interface CrmTarget {
   akreditasi?: string;
   catAkre?: string;
   eaCode?: string;
+  segment?: string;
   std?: string;
   iaDate?: string;
   bulanAuditSebelumnyaSustain?: string;

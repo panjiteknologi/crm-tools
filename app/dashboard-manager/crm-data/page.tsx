@@ -60,6 +60,7 @@ interface CrmTarget {
   akreditasi?: string;
   catAkre?: string;
   eaCode?: string;
+  segment?: string;
   std?: string;
   iaDate?: string;
   bulanAuditSebelumnyaSustain?: string;
@@ -108,6 +109,7 @@ interface CrmFormData {
   akreditasi?: string;
   catAkre?: string;
   eaCode?: string;
+  segment?: string;
   std?: string;
   iaDate?: string;
   bulanAuditSebelumnyaSustain?: string;
@@ -140,6 +142,7 @@ interface FormDataRowProps {
   totalRows: number;
   staffUsers: any[];
   associates: any[];
+  segments: Array<{ kode: string; nama: string }>;
   tahapanOptions: Array<{ value: string; label: string }>;
 }
 
@@ -165,7 +168,7 @@ const normalizeKota = (str: string): string => {
 };
 
 // FormDataRow Component for Excel-like table
-const FormDataRow = ({ row, index, onFieldChange, onRemove, totalRows, staffUsers, associates, tahapanOptions }: FormDataRowProps) => {
+const FormDataRow = ({ row, index, onFieldChange, onRemove, totalRows, staffUsers, associates, segments, tahapanOptions }: FormDataRowProps) => {
   const handleChange = (field: keyof CrmFormData, value: string) => {
     onFieldChange(index, field, value);
   };
@@ -439,6 +442,22 @@ const FormDataRow = ({ row, index, onFieldChange, onRemove, totalRows, staffUser
           ))}
         </select>
       </td>
+      <td className="border border-border p-1 min-w-[140px]">
+        {/* Bisa pilih dari master atau ketik segment baru (otomatis masuk master saat disimpan) */}
+        <input
+          type="text"
+          list={`segment-options-${index}`}
+          defaultValue={row.segment}
+          onChange={(e) => handleChange('segment', e.target.value)}
+          placeholder="Pilih / ketik baru"
+          className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded"
+        />
+        <datalist id={`segment-options-${index}`}>
+          {segments.map((seg) => (
+            <option key={seg.kode} value={seg.nama}>{seg.kode}</option>
+          ))}
+        </datalist>
+      </td>
       <td className="border border-border p-1 min-w-[100px]">
         <select
           defaultValue={row.tahapAudit}
@@ -708,6 +727,7 @@ export default function CrmDataManagementPage() {
   const crmTargets = useAllCrmTargets();
   const allUsers = useQuery(api.auth.getAllUsers);
   const associates = useQuery(api.masterAssociate.getAssociates);
+  const segments = useQuery(api.masterSegmentKlien.getSegments);
   const staffUsers = allUsers?.filter(user => user.role === 'staff') || [];
   const deleteTarget = useMutation(api.crmTargets.deleteCrmTarget);
   const createTarget = useMutation(api.crmTargets.createCrmTarget);
@@ -979,6 +999,7 @@ export default function CrmDataManagementPage() {
     akreditasi: '',
     catAkre: '',
     eaCode: '',
+    segment: '',
     std: '',
     iaDate: '',
     expDate: '',
@@ -1390,6 +1411,7 @@ export default function CrmDataManagementPage() {
       akreditasi: '',
       catAkre: '',
       eaCode: '',
+      segment: '',
       std: '',
       iaDate: '',
       expDate: '',
@@ -1471,6 +1493,7 @@ export default function CrmDataManagementPage() {
             akreditasi: row.akreditasi || undefined,
             catAkre: row.catAkre || undefined,
             eaCode: row.eaCode || undefined,
+            segment: row.segment || undefined,
             std: row.std || undefined,
             iaDate: row.iaDate || undefined,
             expDate: row.expDate || undefined,
@@ -1525,6 +1548,7 @@ export default function CrmDataManagementPage() {
         akreditasi: '',
         catAkre: '',
         eaCode: '',
+        segment: '',
         std: '',
         iaDate: '',
         expDate: '',
@@ -1608,7 +1632,7 @@ export default function CrmDataManagementPage() {
           'Status': 'status', 'Alasan': 'alasan', 'Catatan': 'catatanKunjungan',
           'Category': 'category', 'Kuadran': 'kuadran', 'Luar Kota': 'luarKota',
           'Provinsi': 'provinsi', 'Kota': 'kota', 'Alamat': 'alamat',
-          'Akreditasi': 'akreditasi', 'Cat Akre': 'catAkre', 'EA Code': 'eaCode',
+          'Akreditasi': 'akreditasi', 'Cat Akre': 'catAkre', 'EA Code': 'eaCode', 'Segment': 'segment',
           'STD': 'std', 'IA Date': 'iaDate', 'Bulan Audit Sblm': 'bulanAuditSebelumnyaSustain',
           'Exp Date': 'expDate', 'Tahap Audit': 'tahapAudit', 'Harga Kontrak': 'hargaKontrak',
           'Bulan TTD': 'bulanTtdNotif', 'Bulan Audit': 'bulanAudit', 'Harga Terupdate': 'hargaTerupdate',
@@ -1660,6 +1684,7 @@ export default function CrmDataManagementPage() {
             akreditasi: obj['akreditasi'] || obj['AKREDITASI'] || undefined,
             catAkre: obj['catAkre'] || obj['CAT AKRE'] || undefined,
             eaCode: obj['eaCode'] || obj['EA CODE'] || undefined,
+            segment: obj['segment'] || obj['SEGMENT'] || undefined,
             std: obj['std'] || obj['STD'] || undefined,
             iaDate: parseDate(obj['iaDate'] || obj['IA DATE']),
             expDate: parseDate(obj['expDate'] || obj['EXP DATE']),
@@ -2742,6 +2767,7 @@ export default function CrmDataManagementPage() {
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Akreditasi</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Cat Akre</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">EA Code</th>
+                      <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[140px]">Segment</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Tahap Audit</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">IA Date</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Exp Date</th>
@@ -2776,6 +2802,7 @@ export default function CrmDataManagementPage() {
                         totalRows={excelFormData.length}
                         staffUsers={staffUsers}
                         associates={associates || []}
+                        segments={segments || []}
                         tahapanOptions={tahapanOptions}
                       />
                     ))}
@@ -2978,6 +3005,7 @@ export default function CrmDataManagementPage() {
                     alamat: '',
                     akreditasi: '',
                     eaCode: '',
+                    segment: '',
                     std: '',
                     iaDate: '',
                     expDate: '',

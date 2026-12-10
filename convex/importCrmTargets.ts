@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { ensureSegmentInMaster } from "./masterSegmentKlien";
 
 // Mutation untuk insert satu CRM target (sesuai schema baru)
 export const insertCrmTarget = mutation({
@@ -20,6 +21,7 @@ export const insertCrmTarget = mutation({
     alamat: v.string(),
     akreditasi: v.optional(v.string()),
     eaCode: v.optional(v.string()),
+    segment: v.optional(v.string()),
     std: v.optional(v.string()),
     iaDate: v.optional(v.string()),
     expDate: v.optional(v.string()),
@@ -39,6 +41,7 @@ export const insertCrmTarget = mutation({
     const now = Date.now();
     const crmTargetId = await ctx.db.insert("crmTargets", {
       ...args,
+      segment: await ensureSegmentInMaster(ctx, args.segment),
       createdAt: now,
       updatedAt: now,
       updated_by: args.created_by,

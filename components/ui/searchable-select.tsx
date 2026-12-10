@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown, X, Search } from "lucide-react";
+import { Check, ChevronDown, X, Search, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -20,6 +20,8 @@ interface SearchableSelectProps {
   className?: string;
   disabled?: boolean;
   required?: boolean;
+  /** Boleh menambah nilai baru yang tidak ada di pilihan */
+  allowCreate?: boolean;
 }
 
 const SearchableSelect = React.memo(({
@@ -31,6 +33,7 @@ const SearchableSelect = React.memo(({
   className,
   disabled = false,
   required = false,
+  allowCreate = false,
 }: SearchableSelectProps) => {
   const [open, setOpen] = React.useState(false);
   const [searchValue, setSearchValue] = React.useState("");
@@ -61,6 +64,11 @@ const SearchableSelect = React.memo(({
       opt.value.toLowerCase().includes(searchLower)
     );
   }, [normalizedOptions, searchValue]);
+
+  const trimmedSearch = searchValue.trim();
+  const canCreate = allowCreate && trimmedSearch !== "" && !normalizedOptions.some(
+    opt => opt.value.toLowerCase() === trimmedSearch.toLowerCase() || opt.label.toLowerCase() === trimmedSearch.toLowerCase()
+  );
 
   const handleSelect = (selectedValue: string) => {
     onChange(selectedValue);
@@ -127,6 +135,16 @@ const SearchableSelect = React.memo(({
             type="text"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              const exact = normalizedOptions.find(
+                opt => opt.value.toLowerCase() === trimmedSearch.toLowerCase() || opt.label.toLowerCase() === trimmedSearch.toLowerCase()
+              );
+              if (exact) handleSelect(exact.value);
+              else if (canCreate) handleSelect(trimmedSearch);
+              else if (filteredOptions.length > 0) handleSelect(filteredOptions[0].value);
+            }}
             placeholder="Cari..."
             className="flex-1 bg-transparent border-0 outline-none text-sm placeholder:text-slate-400 min-w-0"
           />
@@ -134,7 +152,17 @@ const SearchableSelect = React.memo(({
 
         {/* Options List */}
         <div className="max-h-60 overflow-y-auto">
+          {canCreate && (
+            <div
+              onClick={() => handleSelect(trimmedSearch)}
+              className="flex items-center px-3 py-2 text-sm cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-medium gap-2 border-b border-slate-100 dark:border-slate-800"
+            >
+              <Plus className="h-4 w-4 flex-shrink-0" />
+              <span className="flex-1 min-w-0 break-words">Tambah &quot;{trimmedSearch}&quot;</span>
+            </div>
+          )}
           {filteredOptions.length === 0 ? (
+            canCreate ? null : 
             <div className="py-6 text-center text-sm text-slate-500">
               {emptyText}
             </div>
