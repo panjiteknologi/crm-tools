@@ -44,6 +44,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "convex": "^1.31.7",
+    "country-state-city": "^3.2.1",
     "date-fns": "^4.1.0",
     "exceljs": "^4.4.0",
     "handsontable": "^16.2.0",

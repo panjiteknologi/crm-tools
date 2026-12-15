@@ -93,7 +93,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { type DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { CrmTarget } from "@/lib/crm-types";
@@ -173,6 +174,7 @@ const GROUPABLE_COLUMNS = [
   { id: "category", label: "Category" },
   { id: "kuadran", label: "Kuadran" },
   { id: "luarKota", label: "Luar Kota" },
+  { id: "negara", label: "Negara" },
   { id: "provinsi", label: "Provinsi" },
   { id: "kota", label: "Kota" },
   { id: "akreditasi", label: "Akreditasi" },
@@ -203,7 +205,7 @@ const GROUPABLE_COLUMNS = [
 const BASE_COLUMN_IDS = [
   "namaPerusahaan", "tahun", "bulanExpDate", "produk", "picCrm", "sales",
   "namaAssociate", "directOrAssociate", "grup", "segment", "status", "alasan",
-  "catatanKunjungan", "category", "kuadran", "luarKota", "provinsi", "kota",
+  "catatanKunjungan", "keterangan", "category", "kuadran", "luarKota", "negara", "provinsi", "kota",
   "alamat", "akreditasi", "catAkre", "eaCode", "std", "iaDate",
   "bulanAuditSebelumnyaSustain", "expDate", "tahapAudit", "hargaKontrak",
   "bulanTtdNotif", "bulanAudit", "hargaTerupdate", "trimmingValue", "lossValue",
@@ -587,6 +589,7 @@ function DetailDrawer({ target, open, onClose, onEdit, canEdit, isMobile, onWaCl
     { label: "Category", value: target.category ? <Badge variant="outline" className={`text-[10px] ${getCategoryBadgeStyle(target.category)}`}>{target.category}</Badge> : "-" },
     { label: "Kuadran", value: target.kuadran ?? "-" },
     { label: "Luar Kota", value: target.luarKota ?? "-" },
+    { label: "Negara", value: target.negara ?? "Indonesia" },
     { label: "Provinsi", value: target.provinsi ?? "-" },
     { label: "Kota", value: target.kota ?? "-" },
     { label: "Alamat", value: target.alamat ?? "-", span: true },
@@ -615,6 +618,7 @@ function DetailDrawer({ target, open, onClose, onEdit, canEdit, isMobile, onWaCl
     { label: "Tgl Kunjungan", value: fmtDateFull(target.tanggalKunjungan) },
     { label: "Status Kunjungan", value: target.statusKunjungan ? <Badge variant="outline" className={`text-[10px] ${getStatusKunjunganBadgeStyle(target.statusKunjungan)}`}>{target.statusKunjungan}</Badge> : "-" },
     { label: "Catatan", value: target.catatanKunjungan ?? "-", span: true },
+    { label: "Keterangan", value: target.keterangan ?? "-", span: true },
     { label: "PIC Direct", value: target.picDirect ?? "-" },
     { label: "No Telp", value: target.noTelp ?? "-" },
     { label: "Email", value: target.email ?? "-" },
@@ -783,6 +787,21 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [waDialog, setWaDialog] = useState<{ open: boolean; phone: string; target: CrmTarget; message: string } | null>(null);
   const [waTab, setWaTab] = useState<"preview" | "edit">("preview");
+  const kirimKonfirmasiWa = useAction(api.waKonfirmasi.kirimKonfirmasi);
+  const [sendingKonfirmasi, setSendingKonfirmasi] = useState(false);
+
+  const handleKirimKonfirmasi = useCallback(async (target: CrmTarget, phone: string) => {
+    setSendingKonfirmasi(true);
+    try {
+      const res = await kirimKonfirmasiWa({ id: target._id, phone });
+      if (res.ok) toast.success(`Konfirmasi WA terkirim ke ${phone}`);
+      else toast.error("Gagal kirim konfirmasi WA", { description: res.error });
+    } catch (e) {
+      toast.error("Gagal kirim konfirmasi WA", { description: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setSendingKonfirmasi(false);
+    }
+  }, [kirimKonfirmasiWa]);
 
   const openWaDialog = useCallback((target: CrmTarget, phone: string) => {
     setWaDialog({ open: true, phone, target, message: buildWaMessage(target) });
@@ -927,6 +946,9 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       mkCol("catatanKunjungan", "Catatan", v => (
         <span className="break-words leading-snug">{String(v ?? "") || "-"}</span>
       ), { enableColumnFilter: false, size: 200 }),
+      mkCol("keterangan", "Keterangan", v => (
+        <span className="break-words leading-snug">{String(v ?? "") || "-"}</span>
+      ), { enableColumnFilter: false, size: 200 }),
       mkCol("category", "Category", v => v ? (
         <Badge variant="outline" className={`text-[10px] ${getCategoryBadgeStyle(String(v))}`}>{String(v)}</Badge>
       ) : "-", { size: 80 }),
@@ -934,6 +956,7 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         <Badge variant="outline" className={`text-[10px] ${getKuadranBadgeStyle(String(v))}`}>{String(v)}</Badge>
       ) : "-", { size: 80 }),
       mkCol("luarKota", "Luar Kota", undefined, { size: 90 }),
+      mkCol("negara", "Negara", undefined, { size: 100 }),
       mkCol("provinsi", "Provinsi", undefined, { size: 100 }),
       mkCol("kota", "Kota", undefined, { size: 100 }),
       mkCol("alamat", "Alamat", v => (
@@ -1249,9 +1272,9 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         "Nama Perusahaan": d.namaPerusahaan, "Tahun": d.tahun ?? "", "Bulan Exp": d.bulanExpDate ?? "",
         "Produk": d.produk ?? "", "PIC CRM": d.picCrm ?? "", "Sales": d.sales ?? "",
         "Associate": d.namaAssociate ?? "", "Direct/Assoc": d.directOrAssociate ?? "", "Grup": d.grup ?? "", "Segment": d.segment ?? "",
-        "Status": d.status ?? "", "Alasan": d.alasan ?? "", "Catatan": d.catatanKunjungan ?? "",
+        "Status": d.status ?? "", "Alasan": d.alasan ?? "", "Catatan": d.catatanKunjungan ?? "", "Keterangan": d.keterangan ?? "",
         "Category": d.category ?? "", "Kuadran": d.kuadran ?? "", "Luar Kota": d.luarKota ?? "",
-        "Provinsi": d.provinsi ?? "", "Kota": d.kota ?? "", "Alamat": d.alamat ?? "",
+        "Negara": d.negara ?? "Indonesia", "Provinsi": d.provinsi ?? "", "Kota": d.kota ?? "", "Alamat": d.alamat ?? "",
         "Akreditasi": d.akreditasi ?? "", "Cat Akre": d.catAkre ?? "", "EA Code": d.eaCode ?? "",
         "STD": d.std ?? "", "IA Date": d.iaDate ?? "", "Bulan Audit Sblm": d.bulanAuditSebelumnyaSustain ?? "",
         "Exp Date": d.expDate ?? "", "Tahap Audit": d.tahapAudit ?? "",
@@ -1760,8 +1783,23 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 shrink-0">
+              {waDialog.target.waKonfirmasiSentAt && (
+                <span className="mr-auto text-xs text-muted-foreground">
+                  Konfirmasi terakhir: {new Date(waDialog.target.waKonfirmasiSentAt).toLocaleString("id-ID")}
+                  {waDialog.target.waKonfirmasiJawaban ? ` · dijawab ${waDialog.target.waKonfirmasiJawaban === "LANJUT" ? "Lanjut" : "Tidak Lanjut"}` : " · belum dijawab"}
+                </span>
+              )}
               <Button variant="outline" onClick={() => setWaDialog(null)}>Batal</Button>
+              {waDialog.target.status?.toUpperCase() === "WAITING" && (
+                <Button variant="outline" className="border-green-300 text-green-700 hover:bg-green-50"
+                  disabled={sendingKonfirmasi}
+                  title="Kirim template konfirmasi lanjut / tidak lanjut (WhatsApp Flow)"
+                  onClick={() => handleKirimKonfirmasi(waDialog.target, waDialog.phone)}>
+                  <WhatsAppIcon className="h-4 w-4 mr-2 text-green-500" />
+                  {sendingKonfirmasi ? "Mengirim..." : "Kirim Konfirmasi Lanjut/Loss"}
+                </Button>
+              )}
               <Button className="bg-green-600 hover:bg-green-700 text-white"
                 onClick={() => {
                   const phone = formatPhoneForWa(waDialog.phone);

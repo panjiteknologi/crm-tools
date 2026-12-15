@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import { paginationOptsValidator, PaginationResult } from "convex/server";
-import { action, mutation, query } from "./_generated/server";
+import { action, internalMutation, mutation, query } from "./_generated/server";
 import { ensureSegmentInMaster } from "./masterSegmentKlien";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { Doc } from "./_generated/dataModel";
 
 // Batch size for operations that must page through the whole crmTargets
@@ -267,6 +267,7 @@ export const createCrmTarget = mutation({
     category: v.optional(v.string()),
     kuadran: v.optional(v.string()),
     luarKota: v.optional(v.string()),
+    negara: v.optional(v.string()),
     provinsi: v.string(),
     kota: v.string(),
     alamat: v.string(),
@@ -290,6 +291,7 @@ export const createCrmTarget = mutation({
     tanggalKunjungan: v.optional(v.string()),
     statusKunjungan: v.optional(v.string()),
     catatanKunjungan: v.optional(v.string()),
+    keterangan: v.optional(v.string()),
     fotoBuktiKunjungan: v.optional(v.string()),
     bulanAuditSebelumnyaSustain: v.optional(v.string()),
     bulanAudit: v.optional(v.string()),
@@ -312,6 +314,7 @@ export const createCrmTarget = mutation({
     const { created_by, statusInvoice, statusPembayaran, statusKomisi, segment, ...rest } = args;
     const data: any = {
       ...rest,
+      negara: rest.negara || "Indonesia",
       segment: await ensureSegmentInMaster(ctx, segment),
       createdAt: now,
       updatedAt: now,
@@ -353,6 +356,7 @@ export const updateCrmTarget = mutation({
     category: v.optional(v.union(v.string(), v.null())),
     kuadran: v.optional(v.union(v.string(), v.null())),
     luarKota: v.optional(v.union(v.string(), v.null())),
+    negara: v.optional(v.union(v.string(), v.null())),
     provinsi: v.optional(v.union(v.string(), v.null())),
     kota: v.optional(v.union(v.string(), v.null())),
     alamat: v.optional(v.union(v.string(), v.null())),
@@ -376,6 +380,7 @@ export const updateCrmTarget = mutation({
     tanggalKunjungan: v.optional(v.union(v.string(), v.null())),
     statusKunjungan: v.optional(v.union(v.string(), v.null())),
     catatanKunjungan: v.optional(v.union(v.string(), v.null())),
+    keterangan: v.optional(v.union(v.string(), v.null())),
     fotoBuktiKunjungan: v.optional(v.union(v.string(), v.null())),
     bulanAuditSebelumnyaSustain: v.optional(v.union(v.string(), v.null())),
     bulanAudit: v.optional(v.union(v.string(), v.null())),
@@ -472,6 +477,7 @@ export const bulkInsertCrmTargets = mutation({
         category: v.optional(v.string()),
         kuadran: v.optional(v.string()),
         luarKota: v.optional(v.string()),
+        negara: v.optional(v.string()),
         provinsi: v.string(),
         kota: v.string(),
         alamat: v.string(),
@@ -495,6 +501,7 @@ export const bulkInsertCrmTargets = mutation({
         tanggalKunjungan: v.optional(v.string()),
         statusKunjungan: v.optional(v.string()),
         catatanKunjungan: v.optional(v.string()),
+        keterangan: v.optional(v.string()),
         fotoBuktiKunjungan: v.optional(v.string()),
         bulanAuditSebelumnyaSustain: v.optional(v.string()),
         bulanAudit: v.optional(v.string()),
@@ -518,6 +525,7 @@ export const bulkInsertCrmTargets = mutation({
     for (const target of args.targets) {
       const id = await ctx.db.insert("crmTargets", {
         ...target,
+        negara: target.negara || "Indonesia",
         segment: await ensureSegmentInMaster(ctx, target.segment),
         createdAt: now,
         updatedAt: now,
@@ -575,6 +583,32 @@ export const fixDirectOrAssociateTypo = mutation({
     }
 
     return { fixedCount, done: result.isDone };
+  },
+});
+
+// Backfill: isi negara = "Indonesia" untuk data lama yang belum punya negara.
+// Satu batch per eksekusi, lalu menjadwalkan batch berikutnya.
+// Jalankan: npx convex run crmTargets:backfillNegara
+export const backfillNegara = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  handler: async (ctx, args): Promise<{ updated: number; done: boolean }> => {
+    const result: PaginationResult<Doc<"crmTargets">> = await ctx.db
+      .query("crmTargets")
+      // Batch kecil: sebagian dokumen berisi foto besar (±1 MB), batas baca 16 MB/eksekusi
+      .paginate({ numItems: 10, cursor: args.cursor ?? null });
+
+    let updated = 0;
+    for (const target of result.page) {
+      if (!target.negara) {
+        await ctx.db.patch(target._id, { negara: "Indonesia" });
+        updated++;
+      }
+    }
+
+    if (!result.isDone) {
+      await ctx.scheduler.runAfter(0, internal.crmTargets.backfillNegara, { cursor: result.continueCursor });
+    }
+    return { updated, done: result.isDone };
   },
 });
 

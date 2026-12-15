@@ -18,7 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { toast } from 'sonner';
-import indonesiaData from '@/data/indonesia-provinsi-kota.json';
+import { WilayahSelect } from '@/components/wilayah-select';
 import masterSalesData from '@/data/master-sales.json';
 import masterStandarData from '@/data/master-standar.json';
 import masterEaCodeData from '@/data/master-ea-code.json';
@@ -43,6 +43,7 @@ interface CrmTarget {
   alasan?: string;
   category?: string;
   kuadran?: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -67,6 +68,7 @@ interface CrmTarget {
   tanggalKunjungan?: string;
   statusKunjungan?: string;
   catatanKunjungan?: string;
+  keterangan?: string;
   fotoBuktiKunjungan?: string;
   bulanAuditSebelumnyaSustain?: string;
   bulanAudit?: string;
@@ -103,6 +105,7 @@ interface FormData {
   alasan: string;
   category: string;
   kuadran: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -127,6 +130,7 @@ interface FormData {
   tanggalKunjungan: string;
   statusKunjungan: string;
   catatanKunjungan: string;
+  keterangan: string;
   fotoBuktiKunjungan: string;
   bulanAuditSebelumnyaSustain: string;
   bulanAudit: string;
@@ -158,6 +162,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
     alasan: '',
     category: '',
     kuadran: '',
+    negara: 'Indonesia',
     provinsi: '',
     kota: '',
     alamat: '',
@@ -182,6 +187,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
     tanggalKunjungan: '',
     statusKunjungan: '',
     catatanKunjungan: '',
+    keterangan: '',
     fotoBuktiKunjungan: '',
     bulanAuditSebelumnyaSustain: '',
     bulanAudit: '',
@@ -220,6 +226,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         alasan: target.alasan || '',
         category: target.category || '',
         kuadran: target.kuadran || '',
+        negara: target.negara || 'Indonesia',
         provinsi: target.provinsi,
         kota: target.kota,
         alamat: target.alamat,
@@ -244,6 +251,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         tanggalKunjungan: target.tanggalKunjungan || '',
         statusKunjungan: target.statusKunjungan || '',
         catatanKunjungan: target.catatanKunjungan || '',
+        keterangan: target.keterangan || '',
         fotoBuktiKunjungan: target.fotoBuktiKunjungan || '',
         bulanAuditSebelumnyaSustain: target.bulanAuditSebelumnyaSustain || '',
         bulanAudit: target.bulanAudit || '',
@@ -294,11 +302,6 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
   }, [formData.hargaKontrak, formData.hargaTerupdate]);
 
   // Memoized options
-  const provinsiOptions = useMemo(() => Object.keys(indonesiaData).sort(), []);
-  const kotaOptions = useMemo(
-    () => formData.provinsi ? (indonesiaData as any)[formData.provinsi]?.kabupaten_kota?.sort() || [] : [],
-    [formData.provinsi]
-  );
   const alasanOptions = useMemo(() => masterAlasanData.alasan.map(item => item.alasan), []);
   const segmentOptions = useMemo(
     () => (segments || []).map(seg => ({ value: seg.nama, label: `${seg.nama} (${seg.kode})` })),
@@ -388,6 +391,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         alasan: formData.alasan || null,
         category: formData.category || null,
         kuadran: formData.kuadran || null,
+        negara: formData.negara || 'Indonesia',
         provinsi: formData.provinsi,
         kota: formData.kota,
         alamat: formData.alamat,
@@ -412,6 +416,7 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
         tanggalKunjungan: formData.tanggalKunjungan || null,
         statusKunjungan: formData.statusKunjungan || null,
         catatanKunjungan: formData.catatanKunjungan || null,
+        keterangan: formData.keterangan || null,
         fotoBuktiKunjungan: fotoTouched ? (formData.fotoBuktiKunjungan || null) : undefined,
         // @ts-ignore - Fields exist in schema but types not updated yet
         bulanAuditSebelumnyaSustain: formData.bulanAuditSebelumnyaSustain || null,
@@ -542,39 +547,17 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Provinsi <span className="text-red-500">*</span>
-                      </Label>
-                      <SearchableSelect
-                        options={provinsiOptions}
-                        value={formData.provinsi || ''}
-                        onChange={(value) => {
-                          updateFormField('provinsi', value);
-                          updateFormField('kota', '');
-                        }}
-                        placeholder="Pilih provinsi"
-                        emptyText="Tidak ada provinsi"
-                        className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
-                      />
-                    </div>
+                  <WilayahSelect
 
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Kota <span className="text-red-500">*</span>
-                      </Label>
-                      <SearchableSelect
-                        options={kotaOptions}
-                        value={formData.kota || ''}
-                        onChange={(value) => updateFormField('kota', value)}
-                        placeholder="Pilih kota"
-                        emptyText="Pilih provinsi dulu"
-                        disabled={!formData.provinsi}
-                        className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
-                      />
-                    </div>
-                  </div>
+                    value={{ negara: formData.negara || 'Indonesia', provinsi: formData.provinsi, kota: formData.kota }}
+
+                    onChange={(w) => setFormData(prev => ({ ...prev, ...w }))}
+
+                    labelClassName="text-xs font-bold text-slate-700 dark:text-slate-300"
+
+                    selectClassName="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
+
+                  />
 
                   <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">Luar Kota</Label>
@@ -982,6 +965,17 @@ const EditCrmDialog = React.memo(({ open, onOpenChange, target, staffUsers, onSu
                           value={formData.catatanKunjungan}
                           onChange={(e) => updateFormField('catatanKunjungan', e.target.value)}
                           placeholder="Catatan kunjungan..."
+                          rows={2}
+                          className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label className="text-xs font-semibold text-slate-600 dark:text-slate-400">Keterangan</Label>
+                        <Textarea
+                          value={formData.keterangan}
+                          onChange={(e) => updateFormField('keterangan', e.target.value)}
+                          placeholder="Keterangan..."
                           rows={2}
                           className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
                         />

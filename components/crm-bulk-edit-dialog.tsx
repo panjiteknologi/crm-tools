@@ -19,6 +19,7 @@ import masterEaCodeData      from "@/data/master-ea-code.json";
 import masterStandarData     from "@/data/master-standar.json";
 import indonesiaData         from "@/data/indonesia-provinsi-kota.json";
 import { cn } from "@/lib/utils";
+import { getNegaraOptions } from "@/lib/wilayah";
 
 // ─── Option constants ─────────────────────────────────────────────────────────
 const MONTHS = [
@@ -41,13 +42,13 @@ const STATUS_KUNJUNGAN_OPTIONS = ["VISITED","NOT YET"];
 type EditableField =
   | "status" | "picCrm" | "sales" | "produk" | "namaAssociate" | "directOrAssociate" | "grup"
   | "bulanExpDate" | "tahun" | "category" | "kuadran" | "tahapAudit" | "alasan"
-  | "luarKota" | "provinsi" | "kota" | "alamat"
+  | "luarKota" | "negara" | "provinsi" | "kota" | "alamat"
   | "akreditasi" | "catAkre" | "eaCode" | "segment" | "std"
   | "iaDate" | "bulanAuditSebelumnyaSustain" | "expDate"
   | "bulanTtdNotif" | "bulanAudit" | "tanggalKunjungan"
   | "hargaKontrak" | "hargaTerupdate" | "cashback"
   | "terminPembayaran" | "statusInvoice" | "statusPembayaran" | "statusKomisi" | "statusSertifikat" | "nomorSertifikat"
-  | "statusKunjungan" | "catatanKunjungan"
+  | "statusKunjungan" | "catatanKunjungan" | "keterangan"
   | "picDirect" | "noTelp" | "email" | "namaKonsultan" | "noTelpKonsultan" | "emailKonsultan";
 
 type ColKey  = EditableField | "trimmingValue" | "lossValue";
@@ -301,6 +302,8 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
   const stdOptions        = useMemo(() => masterStandarData.standar.map(s => s.kode), []);
   const associateOptions  = useMemo(() => associates?.map(a => a.nama) ?? [], [associates]);
   const segmentOptions    = useMemo(() => segments?.map(sg => sg.nama) ?? [], [segments]);
+  const [negaraOptions, setNegaraOptions] = useState<string[]>(["Indonesia"]);
+  useEffect(() => { getNegaraOptions().then(setNegaraOptions).catch(() => {}); }, []);
   const provinsiOptions   = useMemo(() => Object.keys(indonesiaData).sort(), []);
   const allKotaOptions    = useMemo(() => {
     const all: string[] = [];
@@ -325,13 +328,16 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
     { key:"status",            header:"Status",           width:100, type:"combobox", options:STATUS_OPTIONS },
     { key:"alasan",            header:"Alasan",           width:160, type:"combobox", options:alasanOptions },
     { key:"catatanKunjungan",  header:"Catatan",          width:180, type:"text" },
+    { key:"keterangan",        header:"Keterangan",       width:180, type:"text" },
     // ── Kategori ──────────────────────────────────────────────────────────
     { key:"category",          header:"Category",         width:90,  type:"combobox", options:CATEGORY_OPTIONS },
     { key:"kuadran",           header:"Kuadran",          width:80,  type:"combobox", options:kuadranOptions },
     // ── Lokasi ────────────────────────────────────────────────────────────
     { key:"luarKota",          header:"Luar Kota",        width:100, type:"combobox", options:LUAR_KOTA_OPTIONS },
-    { key:"provinsi",          header:"Provinsi",         width:130, type:"combobox", options:provinsiOptions },
-    { key:"kota",              header:"Kota",             width:130, type:"combobox", options:allKotaOptions },
+    { key:"negara",            header:"Negara",           width:130, type:"combobox", options:negaraOptions },
+    // Opsi provinsi/kota = data Indonesia; untuk luar negeri boleh ketik sendiri
+    { key:"provinsi",          header:"Provinsi",         width:130, type:"combobox", options:provinsiOptions, allowCreate:true },
+    { key:"kota",              header:"Kota",             width:130, type:"combobox", options:allKotaOptions, allowCreate:true },
     { key:"alamat",            header:"Alamat",           width:180, type:"text" },
     // ── Standar & Akreditasi ──────────────────────────────────────────────
     { key:"akreditasi",        header:"Akreditasi",       width:100, type:"combobox", options:akreditasiOptions },
@@ -369,7 +375,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
     { key:"noTelpKonsultan",   header:"Telp Konsultan",   width:130, type:"text" },
     { key:"emailKonsultan",    header:"Email Konsultan",  width:180, type:"text" },
   ], [salesOptions, associateOptions, tahapanOptions, kuadranOptions, alasanOptions,
-      akreditasiOptions, eaCodeOptions, segmentOptions, stdOptions, provinsiOptions, allKotaOptions]);
+      akreditasiOptions, eaCodeOptions, segmentOptions, stdOptions, negaraOptions, provinsiOptions, allKotaOptions]);
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [localRows, setLocalRows] = useState<CrmTarget[]>([]);
@@ -520,6 +526,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
           ...(e.kuadran                   !== undefined && { kuadran:                   s(e.kuadran) }),
           ...(e.alasan                    !== undefined && { alasan:                    s(e.alasan) }),
           ...(e.luarKota                  !== undefined && { luarKota:                  s(e.luarKota) }),
+          ...(e.negara                    !== undefined && { negara:                    s(e.negara) }),
           ...(e.provinsi                  !== undefined && { provinsi:                  s(e.provinsi) }),
           ...(e.kota                      !== undefined && { kota:                      s(e.kota) }),
           ...(e.alamat                    !== undefined && { alamat:                    s(e.alamat) }),
@@ -548,6 +555,7 @@ export function CrmBulkEditDialog({ open, onOpenChange, rows, onSaved }: CrmBulk
           ...(e.nomorSertifikat           !== undefined && { nomorSertifikat:           s(e.nomorSertifikat) }),
           ...(e.statusKunjungan           !== undefined && { statusKunjungan:           s(e.statusKunjungan) }),
           ...(e.catatanKunjungan          !== undefined && { catatanKunjungan:          s(e.catatanKunjungan) }),
+          ...(e.keterangan                !== undefined && { keterangan:                s(e.keterangan) }),
           ...(e.picDirect                 !== undefined && { picDirect:                 s(e.picDirect) }),
           ...(e.noTelp                    !== undefined && { noTelp:                    s(e.noTelp) }),
           ...(e.email                     !== undefined && { email:                     s(e.email) }),

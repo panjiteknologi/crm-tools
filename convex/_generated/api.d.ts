@@ -17,6 +17,7 @@ import type * as crmNewClient from "../crmNewClient.js";
 import type * as crmTargets from "../crmTargets.js";
 import type * as customerComplain from "../customerComplain.js";
 import type * as flyers from "../flyers.js";
+import type * as http from "../http.js";
 import type * as importBatch from "../importBatch.js";
 import type * as importCrmTargets from "../importCrmTargets.js";
 import type * as initData from "../initData.js";
@@ -43,6 +44,7 @@ import type * as utils_password from "../utils/password.js";
 import type * as utils_rateLimiter from "../utils/rateLimiter.js";
 import type * as utils_simpleHash from "../utils/simpleHash.js";
 import type * as visitHistory from "../visitHistory.js";
+import type * as waKonfirmasi from "../waKonfirmasi.js";
 
 import type {
   ApiFromModules,
@@ -60,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   crmTargets: typeof crmTargets;
   customerComplain: typeof customerComplain;
   flyers: typeof flyers;
+  http: typeof http;
   importBatch: typeof importBatch;
   importCrmTargets: typeof importCrmTargets;
   initData: typeof initData;
@@ -86,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   "utils/rateLimiter": typeof utils_rateLimiter;
   "utils/simpleHash": typeof utils_simpleHash;
   visitHistory: typeof visitHistory;
+  waKonfirmasi: typeof waKonfirmasi;
 }>;
 
 /**

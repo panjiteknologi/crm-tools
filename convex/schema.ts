@@ -141,6 +141,7 @@ export default defineSchema({
     category: v.optional(v.string()), // CATEGORY (GOLD, SILVER, BRONZE)
     kuadran: v.optional(v.string()), // KUADRAN
     luarKota: v.optional(v.string()), // LUAR KOTA
+    negara: v.optional(v.string()), // NEGARA (default Indonesia)
     provinsi: v.string(), // PROVINSI
     kota: v.string(), // KOTA
     alamat: v.string(), // ALAMAT lengkap
@@ -163,6 +164,7 @@ export default defineSchema({
     tanggalKunjungan: v.optional(v.string()), // TANGGAL KUNJUNGAN
     statusKunjungan: v.optional(v.string()), // STATUS KUNJUNGAN (VISITED, NOT YET)
     catatanKunjungan: v.optional(v.string()), // CATATAN KUNJUNGAN
+    keterangan: v.optional(v.string()), // KETERANGAN
     fotoBuktiKunjungan: v.optional(v.string()), // FOTO BUKTI KUNJUNGAN (URL gambar)
     bulanAuditSebelumnyaSustain: v.optional(v.string()), // BULAN AUDIT SEBELUMNYA SUSTAIN (Format: YYYY-MM-DD)
     bulanAudit: v.optional(v.string()), // BULAN AUDIT (Format: YYYY-MM-DD)
@@ -178,6 +180,13 @@ export default defineSchema({
     noTelpKonsultan: v.optional(v.string()), // No Telp Konsultan
     emailKonsultan: v.optional(v.string()), // Email Konsultan
     picDirect: v.optional(v.string()), // PIC Direct
+    // Konfirmasi lanjut/tidak via WhatsApp Flow (convex/waKonfirmasi.ts)
+    waKonfirmasiTo: v.optional(v.string()), // nomor tujuan terakhir
+    waKonfirmasiSentAt: v.optional(v.number()), // waktu kirim terakhir
+    waKonfirmasiMessageId: v.optional(v.string()), // id pesan dari Meta
+    waKonfirmasiError: v.optional(v.string()), // error kirim terakhir
+    waKonfirmasiJawaban: v.optional(v.string()), // LANJUT / TIDAK_LANJUT
+    waKonfirmasiRespondedAt: v.optional(v.number()), // waktu klien menjawab
     // Audit fields (sesuai request)
     created_by: v.optional(v.id("users")), // CREATED BY - User yang membuat data
     createdAt: v.number(), // CREATED AT - Timestamp pembuatan

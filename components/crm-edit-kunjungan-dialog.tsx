@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Save, X, Calendar, MapPin, Building2, FileText, DollarSign, Users, Phone, Loader2 } from 'lucide-react';
 import { ImagePreviewDialog } from '@/components/image-preview-dialog';
-import indonesiaData from '@/data/indonesia-provinsi-kota.json';
+import { WilayahSelect } from '@/components/wilayah-select';
 import masterSalesData from '@/data/master-sales.json';
 import masterStandarData from '@/data/master-standar.json';
 import masterEaCodeData from '@/data/master-ea-code.json';
@@ -45,6 +45,7 @@ interface CrmTarget {
   category?: string;
   kuadran?: string;
   luarKota?: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -102,6 +103,7 @@ interface FormData {
   category: string;
   kuadran: string;
   luarKota: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -149,6 +151,7 @@ const EditKunjunganDialog = React.memo(({ open, onOpenChange, target, staffUsers
     category: '',
     kuadran: '',
     luarKota: '',
+    negara: 'Indonesia',
     provinsi: '',
     kota: '',
     alamat: '',
@@ -223,6 +226,7 @@ const EditKunjunganDialog = React.memo(({ open, onOpenChange, target, staffUsers
         category: target.category || '',
         kuadran: normalizeForSelect(target.kuadran, kuadranOptionsList),
         luarKota: target.luarKota || '',
+        negara: target.negara || 'Indonesia',
         provinsi: target.provinsi,
         kota: target.kota,
         alamat: target.alamat,
@@ -289,11 +293,6 @@ const EditKunjunganDialog = React.memo(({ open, onOpenChange, target, staffUsers
   }, [formData.hargaKontrak, formData.hargaTerupdate]);
 
   // Memoized options
-  const provinsiOptions = React.useMemo(() => Object.keys(indonesiaData).sort(), []);
-  const kotaOptions = React.useMemo(
-    () => formData.provinsi ? (indonesiaData as any)[formData.provinsi]?.kabupaten_kota?.sort() || [] : [],
-    [formData.provinsi]
-  );
   const alasanOptions = React.useMemo(() => masterAlasanData.alasan.map(item => item.alasan), []);
   const associateOptions = React.useMemo(() => associates?.map(assoc => assoc.nama) || [], [associates]);
   const salesOptions = React.useMemo(() => masterSalesData.map(sales => sales.nama), []);
@@ -381,6 +380,7 @@ const EditKunjunganDialog = React.memo(({ open, onOpenChange, target, staffUsers
         category: formData.category || null,
         kuadran: formData.kuadran || null,
         luarKota: formData.luarKota || null,
+        negara: formData.negara || 'Indonesia',
         provinsi: formData.provinsi,
         kota: formData.kota,
         alamat: formData.alamat,
@@ -612,39 +612,17 @@ const EditKunjunganDialog = React.memo(({ open, onOpenChange, target, staffUsers
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Provinsi <span className="text-red-500">*</span>
-                      </Label>
-                      <SearchableSelect
-                        options={provinsiOptions}
-                        value={formData.provinsi || ''}
-                        onChange={(value) => {
-                          updateFormField('provinsi', value);
-                          updateFormField('kota', '');
-                        }}
-                        placeholder="Pilih provinsi"
-                        emptyText="Tidak ada provinsi"
-                        className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
-                      />
-                    </div>
+                  <WilayahSelect
 
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Kota <span className="text-red-500">*</span>
-                      </Label>
-                      <SearchableSelect
-                        options={kotaOptions}
-                        value={formData.kota || ''}
-                        onChange={(value) => updateFormField('kota', value)}
-                        placeholder="Pilih kota"
-                        emptyText="Pilih provinsi dulu"
-                        disabled={!formData.provinsi}
-                        className="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
-                      />
-                    </div>
-                  </div>
+                    value={{ negara: formData.negara || 'Indonesia', provinsi: formData.provinsi, kota: formData.kota }}
+
+                    onChange={(w) => setFormData(prev => ({ ...prev, ...w }))}
+
+                    labelClassName="text-xs font-bold text-slate-700 dark:text-slate-300"
+
+                    selectClassName="border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 h-9 text-sm"
+
+                  />
 
                   {/* Divider */}
                   <div className="border-t border-slate-200 dark:border-slate-700 pt-3 mt-3">

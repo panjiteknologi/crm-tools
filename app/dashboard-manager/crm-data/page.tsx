@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import { getCurrentUser } from '@/lib/auth';
 import indonesiaData from '@/data/indonesia-provinsi-kota.json';
+import { useWilayahOptions } from '@/components/wilayah-select';
 import masterSalesData from '@/data/master-sales.json';
 import masterStandarData from '@/data/master-standar.json';
 import masterEaCodeData from '@/data/master-ea-code.json';
@@ -54,6 +55,7 @@ interface CrmTarget {
   category?: string;
   kuadran?: string;
   luarKota?: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -82,6 +84,7 @@ interface CrmTarget {
   tanggalKunjungan?: string;
   statusKunjungan?: string;
   catatanKunjungan?: string;
+  keterangan?: string;
   fotoBuktiKunjungan?: string;
   createdAt: number;
   updatedAt: number;
@@ -103,6 +106,7 @@ interface CrmFormData {
   category?: string;
   kuadran?: string;
   luarKota?: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -131,6 +135,7 @@ interface CrmFormData {
   tanggalKunjungan?: string;
   statusKunjungan?: string;
   catatanKunjungan?: string;
+  keterangan?: string;
   fotoBuktiKunjungan?: string;
 }
 
@@ -173,12 +178,8 @@ const FormDataRow = ({ row, index, onFieldChange, onRemove, totalRows, staffUser
     onFieldChange(index, field, value);
   };
 
-  // Get kota options based on selected provinsi
-  const getKotaOptions = () => {
-    if (!row.provinsi) return [];
-    const selectedProv = (indonesiaData as any)[row.provinsi];
-    return selectedProv?.kabupaten_kota || [];
-  };
+  // Opsi bertingkat Negara → Provinsi → Kota
+  const wilayah = useWilayahOptions(row.negara, row.provinsi);
 
   // Calculate trimming and loss values
   const hargaKontrak = parseFloat(row.hargaKontrak?.replace(/\./g, '').replace(',', '.') || '0') || 0;
@@ -229,33 +230,82 @@ const FormDataRow = ({ row, index, onFieldChange, onRemove, totalRows, staffUser
           className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded"
         />
       </td>
-      <td className="border border-border p-1 min-w-[150px]">
+      <td className="border border-border p-1 min-w-[130px]">
         <select
-          defaultValue={row.provinsi}
+          value={wilayah.negara}
           onChange={(e) => {
-            handleChange('provinsi', e.target.value);
-            handleChange('kota', ''); // Reset kota when provinsi changes
+            handleChange('negara', e.target.value);
+            handleChange('provinsi', '');
+            handleChange('kota', '');
           }}
           className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded"
         >
-          <option value="">- Pilih Provinsi -</option>
-          {Object.keys(indonesiaData).sort().map(prov => (
-            <option key={prov} value={prov}>{prov}</option>
+          {wilayah.negaraOptions.map(n => (
+            <option key={n} value={n}>{n}</option>
           ))}
         </select>
       </td>
       <td className="border border-border p-1 min-w-[150px]">
-        <select
-          defaultValue={row.kota}
-          onChange={(e) => handleChange('kota', e.target.value)}
-          disabled={!row.provinsi}
-          className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded disabled:opacity-50"
-        >
-          <option value="">- Pilih Kota -</option>
-          {getKotaOptions().map((kota: string) => (
-            <option key={kota} value={kota}>{kota}</option>
-          ))}
-        </select>
+        {wilayah.isLuarNegeri ? (
+          <>
+            <input
+              list={`provinsi-options-${index}`}
+              value={row.provinsi}
+              onChange={(e) => {
+                handleChange('provinsi', e.target.value);
+                handleChange('kota', '');
+              }}
+              placeholder="Pilih / ketik provinsi"
+              className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded"
+            />
+            <datalist id={`provinsi-options-${index}`}>
+              {wilayah.provinsiOptions.map(p => <option key={p} value={p} />)}
+            </datalist>
+          </>
+        ) : (
+          <select
+            value={row.provinsi}
+            onChange={(e) => {
+              handleChange('provinsi', e.target.value);
+              handleChange('kota', ''); // Reset kota when provinsi changes
+            }}
+            className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded"
+          >
+            <option value="">- Pilih Provinsi -</option>
+            {wilayah.provinsiOptions.map(prov => (
+              <option key={prov} value={prov}>{prov}</option>
+            ))}
+          </select>
+        )}
+      </td>
+      <td className="border border-border p-1 min-w-[150px]">
+        {wilayah.isLuarNegeri ? (
+          <>
+            <input
+              list={`kota-options-${index}`}
+              value={row.kota}
+              onChange={(e) => handleChange('kota', e.target.value)}
+              disabled={!row.provinsi}
+              placeholder={wilayah.loadingKota ? "Memuat kota..." : "Pilih / ketik kota"}
+              className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded disabled:opacity-50"
+            />
+            <datalist id={`kota-options-${index}`}>
+              {wilayah.kotaOptions.map(k => <option key={k} value={k} />)}
+            </datalist>
+          </>
+        ) : (
+          <select
+            value={row.kota}
+            onChange={(e) => handleChange('kota', e.target.value)}
+            disabled={!row.provinsi}
+            className="w-full px-2 py-1.5 text-xs border-0 bg-transparent focus:outline-none focus:ring-1 focus:ring-primary rounded disabled:opacity-50"
+          >
+            <option value="">- Pilih Kota -</option>
+            {wilayah.kotaOptions.map((kota: string) => (
+              <option key={kota} value={kota}>{kota}</option>
+            ))}
+          </select>
+        )}
       </td>
       <td className="border border-border p-1 min-w-[150px]">
         <input
@@ -993,6 +1043,7 @@ export default function CrmDataManagementPage() {
     category: '',
     kuadran: '',
     luarKota: undefined,
+    negara: 'Indonesia',
     provinsi: '',
     kota: '',
     alamat: '',
@@ -1405,6 +1456,7 @@ export default function CrmDataManagementPage() {
       category: '',
       kuadran: '',
       luarKota: '',
+      negara: 'Indonesia',
       provinsi: '',
       kota: '',
       alamat: '',
@@ -1487,6 +1539,7 @@ export default function CrmDataManagementPage() {
             category: row.category || undefined,
             kuadran: row.kuadran || undefined,
             luarKota: row.luarKota || undefined,
+            negara: row.negara || 'Indonesia',
             provinsi: row.provinsi,
             kota: row.kota,
             alamat: row.alamat,
@@ -1542,6 +1595,7 @@ export default function CrmDataManagementPage() {
         category: '',
         kuadran: '',
         luarKota: '',
+        negara: 'Indonesia',
         provinsi: '',
         kota: '',
         alamat: '',
@@ -1629,9 +1683,9 @@ export default function CrmDataManagementPage() {
           'Nama Perusahaan': 'namaPerusahaan', 'Tahun': 'tahun', 'Bulan Exp': 'bulanExpDate',
           'Produk': 'produk', 'PIC CRM': 'picCrm', 'Sales': 'sales',
           'Associate': 'namaAssociate', 'Direct/Assoc': 'directOrAssociate', 'Grup': 'grup',
-          'Status': 'status', 'Alasan': 'alasan', 'Catatan': 'catatanKunjungan',
+          'Status': 'status', 'Alasan': 'alasan', 'Catatan': 'catatanKunjungan', 'Keterangan': 'keterangan',
           'Category': 'category', 'Kuadran': 'kuadran', 'Luar Kota': 'luarKota',
-          'Provinsi': 'provinsi', 'Kota': 'kota', 'Alamat': 'alamat',
+          'Negara': 'negara', 'Provinsi': 'provinsi', 'Kota': 'kota', 'Alamat': 'alamat',
           'Akreditasi': 'akreditasi', 'Cat Akre': 'catAkre', 'EA Code': 'eaCode', 'Segment': 'segment',
           'STD': 'std', 'IA Date': 'iaDate', 'Bulan Audit Sblm': 'bulanAuditSebelumnyaSustain',
           'Exp Date': 'expDate', 'Tahap Audit': 'tahapAudit', 'Harga Kontrak': 'hargaKontrak',
@@ -1678,6 +1732,7 @@ export default function CrmDataManagementPage() {
             category: obj['category'] || obj['CATEGORY'] || undefined,
             kuadran: obj['kuadran'] || obj['KUADRAN'] || undefined,
             luarKota: obj['luarKota'] || obj['LUAR KOTA'] || undefined,
+            negara: obj['negara'] || obj['NEGARA'] || 'Indonesia',
             provinsi: obj['provinsi'] || obj['PROVINSI'] || '',
             kota: obj['kota'] || obj['KOTA'] || '',
             alamat: obj['alamat'] || obj['ALAMAT'] || '',
@@ -1701,6 +1756,7 @@ export default function CrmDataManagementPage() {
             tanggalKunjungan: parseDate(obj['tanggalKunjungan'] || obj['TANGGAL KUNJUNGAN']),
             statusKunjungan: obj['statusKunjungan'] || obj['STATUS KUNJUNGAN'] || undefined,
             catatanKunjungan: obj['catatanKunjungan'] || obj['CATATAN KUNJUNGAN'] || undefined,
+            keterangan: obj['keterangan'] || obj['KETERANGAN'] || undefined,
             fotoBuktiKunjungan: obj['fotoBuktiKunjungan'] || obj['FOTO BUKTI KUNJUNGAN'] || undefined,
             bulanAuditSebelumnyaSustain: parseDate(obj['bulanAuditSebelumnyaSustain'] || obj['BULAN AUDIT SEBELUMNYA SUSTAIN']),
             bulanAudit: parseDate(obj['bulanAudit'] || obj['BULAN AUDIT']),
@@ -2749,6 +2805,7 @@ export default function CrmDataManagementPage() {
                     <tr>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[80px]">Tahun</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Perusahaan *</th>
+                      <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[130px]">Negara *</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Provinsi *</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[100px]">Kota *</th>
                       <th className="p-2 border border-border text-left font-medium text-xs whitespace-nowrap min-w-[150px]">Alamat *</th>
@@ -2839,6 +2896,19 @@ export default function CrmDataManagementPage() {
                         defaultValue={row.namaPerusahaan}
                         onChange={(e) => handleExcelFieldChange(index, 'namaPerusahaan', e.target.value)}
                         placeholder="Nama perusahaan"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-foreground">
+                        Negara <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        defaultValue={row.negara || 'Indonesia'}
+                        onChange={(e) => handleExcelFieldChange(index, 'negara', e.target.value)}
+                        placeholder="Negara"
                         className="w-full px-3 py-2 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background"
                       />
                     </div>
@@ -3000,6 +3070,7 @@ export default function CrmDataManagementPage() {
                     category: '',
                     kuadran: '',
                     luarKota: '',
+                    negara: 'Indonesia',
                     provinsi: '',
                     kota: '',
                     alamat: '',

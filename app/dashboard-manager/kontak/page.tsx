@@ -37,12 +37,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { Search, Edit, Phone, Mail, User, Building, Save, X, Building2, Briefcase, Copy, Check, Download, FileSpreadsheet, Upload, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Edit, Phone, Mail, User, Building, Save, X, Plus, Trash2, Building2, Briefcase, Copy, Check, Download, FileSpreadsheet, Upload, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { WhatsAppIcon, formatPhoneForWa, buildWaMessage, renderWaPreview, formatDateId } from '@/lib/wa-utils';
 import { toast } from 'sonner';
 import { InfinityLoader } from '@/components/ui/infinity-loader';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CrmTarget } from '@/lib/crm-types';
+import { splitPics, joinPics, parseKonsultans, serializeKonsultans, splitAligned, splitList, joinList, Konsultan } from '@/lib/pic-utils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface ContactData {
@@ -291,6 +292,35 @@ function WhatsAppButton({ phone, onClick }: { phone: string; onClick: () => void
   );
 }
 
+// ── MultiInput (daftar input bernomor) ──────────────────────────────────────
+function MultiInput({ label, values, onChange, placeholder, type = "text", addLabel }: {
+  label: string; values: string[]; onChange: (v: string[]) => void;
+  placeholder: string; type?: string; addLabel: string;
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label className="text-sm font-medium">{label}</Label>
+      {values.map((val, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="w-5 text-sm text-muted-foreground text-right shrink-0">{i + 1}.</span>
+          <Input type={type} value={val} placeholder={placeholder}
+            onChange={e => onChange(values.map((p, j) => j === i ? e.target.value : p))} />
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
+            disabled={values.length === 1 && !val}
+            onClick={() => onChange(values.length === 1 ? [''] : values.filter((_, j) => j !== i))}
+            title="Hapus">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" size="sm" className="w-fit cursor-pointer ml-7"
+        onClick={() => onChange([...values, ''])}>
+        <Plus className="h-4 w-4 mr-1" />{addLabel}
+      </Button>
+    </div>
+  );
+}
+
 // ── EditContactForm ───────────────────────────────────────────────────────────
 interface EditContactFormProps {
   contact: CrmTarget;
@@ -300,18 +330,33 @@ interface EditContactFormProps {
 }
 
 function EditContactForm({ contact, onSubmit, onCancel, isUpdating }: EditContactFormProps) {
-  const [formData, setFormData] = useState({
-    noTelp: contact.noTelp || '',
-    email: contact.email || '',
-    namaKonsultan: contact.namaKonsultan || '',
-    noTelpKonsultan: contact.noTelpKonsultan || '',
-    emailKonsultan: contact.emailKonsultan || '',
-    picDirect: contact.picDirect || '',
+  const initList = (v?: string) => { const l = splitList(v); return l.length ? l : ['']; };
+  const [telps, setTelps] = useState<string[]>(() => initList(contact.noTelp));
+  const [emails, setEmails] = useState<string[]>(() => initList(contact.email));
+  const [pics, setPics] = useState<string[]>(() => {
+    const list = splitPics(contact.picDirect);
+    return list.length ? list : [''];
   });
+
+  const emptyKonsultan: Konsultan = { nama: '', telp: '', email: '' };
+  const [konsultans, setKonsultans] = useState<Konsultan[]>(() => {
+    const list = parseKonsultans(contact);
+    return list.length ? list : [{ ...emptyKonsultan }];
+  });
+  const updateKonsultan = (i: number, key: keyof Konsultan, val: string) =>
+    setKonsultans(prev => prev.map((k, j) => j === i ? { ...k, [key]: val } : k));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    const k = serializeKonsultans(konsultans);
+    onSubmit({
+      noTelp: joinList(telps) ?? '',
+      email: joinList(emails) ?? '',
+      namaKonsultan: k.namaKonsultan ?? '',
+      noTelpKonsultan: k.noTelpKonsultan ?? '',
+      emailKonsultan: k.emailKonsultan ?? '',
+      picDirect: joinPics(pics) ?? '',
+    });
   };
 
   return (
@@ -322,14 +367,8 @@ function EditContactForm({ contact, onSubmit, onCancel, isUpdating }: EditContac
           <h3 className="text-base font-semibold text-blue-900 dark:text-blue-100">Kontak Perusahaan</h3>
         </div>
         <div className="grid gap-3 pl-7">
-          <div className="grid gap-2">
-            <Label htmlFor="noTelp" className="text-sm font-medium">No. Telp Perusahaan</Label>
-            <Input id="noTelp" value={formData.noTelp} onChange={e => setFormData({ ...formData, noTelp: e.target.value })} placeholder="Contoh: 021-12345678" />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="email" className="text-sm font-medium">Email Perusahaan</Label>
-            <Input id="email" type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} placeholder="info@perusahaan.com" />
-          </div>
+          <MultiInput label="No. Telp Perusahaan" values={telps} onChange={setTelps} placeholder="Contoh: 021-12345678" addLabel="Tambah No. Telp" />
+          <MultiInput label="Email Perusahaan" values={emails} onChange={setEmails} placeholder="info@perusahaan.com" type="email" addLabel="Tambah Email" />
         </div>
       </div>
 
@@ -339,18 +378,29 @@ function EditContactForm({ contact, onSubmit, onCancel, isUpdating }: EditContac
           <h3 className="text-base font-semibold text-purple-900 dark:text-purple-100">Kontak Konsultan</h3>
         </div>
         <div className="grid gap-3 pl-7">
-          <div className="grid gap-2">
-            <Label htmlFor="namaKonsultan" className="text-sm font-medium">Nama Konsultan</Label>
-            <Input id="namaKonsultan" value={formData.namaKonsultan} onChange={e => setFormData({ ...formData, namaKonsultan: e.target.value })} placeholder="Nama lengkap konsultan" />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="noTelpKonsultan" className="text-sm font-medium">No. Telp Konsultan</Label>
-            <Input id="noTelpKonsultan" value={formData.noTelpKonsultan} onChange={e => setFormData({ ...formData, noTelpKonsultan: e.target.value })} placeholder="08123456789" />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="emailKonsultan" className="text-sm font-medium">Email Konsultan</Label>
-            <Input id="emailKonsultan" type="email" value={formData.emailKonsultan} onChange={e => setFormData({ ...formData, emailKonsultan: e.target.value })} placeholder="konsultan@example.com" />
-          </div>
+          {konsultans.map((k, i) => (
+            <div key={i} className="grid gap-2 rounded-md border border-purple-200 dark:border-purple-900 bg-white/60 dark:bg-background/40 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-purple-800 dark:text-purple-200">Konsultan {i + 1}</span>
+                <Button type="button" variant="ghost" size="icon" className="h-7 w-7 cursor-pointer text-muted-foreground hover:text-destructive"
+                  disabled={konsultans.length === 1 && !k.nama && !k.telp && !k.email}
+                  onClick={() => setKonsultans(prev => prev.length === 1 ? [{ ...emptyKonsultan }] : prev.filter((_, j) => j !== i))}
+                  title="Hapus konsultan">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+              <Label className="text-xs font-medium">Nama Konsultan</Label>
+              <Input value={k.nama} onChange={e => updateKonsultan(i, 'nama', e.target.value)} placeholder="Nama lengkap konsultan" />
+              <Label className="text-xs font-medium">No. Telp Konsultan</Label>
+              <Input value={k.telp} onChange={e => updateKonsultan(i, 'telp', e.target.value)} placeholder="08123456789" />
+              <Label className="text-xs font-medium">Email Konsultan</Label>
+              <Input type="email" value={k.email} onChange={e => updateKonsultan(i, 'email', e.target.value)} placeholder="konsultan@example.com" />
+            </div>
+          ))}
+          <Button type="button" variant="outline" size="sm" className="w-fit cursor-pointer"
+            onClick={() => setKonsultans(prev => [...prev, { ...emptyKonsultan }])}>
+            <Plus className="h-4 w-4 mr-1" />Tambah Konsultan
+          </Button>
         </div>
       </div>
 
@@ -360,10 +410,24 @@ function EditContactForm({ contact, onSubmit, onCancel, isUpdating }: EditContac
           <h3 className="text-base font-semibold text-amber-900 dark:text-amber-100">PIC Direct</h3>
         </div>
         <div className="grid gap-3 pl-7">
-          <div className="grid gap-2">
-            <Label htmlFor="picDirect" className="text-sm font-medium">Nama PIC Direct</Label>
-            <Input id="picDirect" value={formData.picDirect} onChange={e => setFormData({ ...formData, picDirect: e.target.value })} placeholder="Nama lengkap PIC Direct" />
-          </div>
+          <Label className="text-sm font-medium">Nama PIC Direct</Label>
+          {pics.map((pic, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-5 text-sm text-muted-foreground text-right shrink-0">{i + 1}.</span>
+              <Input value={pic} placeholder={`Nama PIC ${i + 1}`}
+                onChange={e => setPics(prev => prev.map((p, j) => j === i ? e.target.value : p))} />
+              <Button type="button" variant="ghost" size="icon" className="shrink-0 cursor-pointer text-muted-foreground hover:text-destructive"
+                disabled={pics.length === 1 && !pic}
+                onClick={() => setPics(prev => prev.length === 1 ? [''] : prev.filter((_, j) => j !== i))}
+                title="Hapus PIC">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+          <Button type="button" variant="outline" size="sm" className="w-fit cursor-pointer ml-7"
+            onClick={() => setPics(prev => [...prev, ''])}>
+            <Plus className="h-4 w-4 mr-1" />Tambah PIC
+          </Button>
         </div>
       </div>
 
@@ -457,12 +521,12 @@ export default function KontakManagementPage() {
         try {
           await updateTargetMutation({
             id: t._id,
-            noTelp: (data.noTelp as string)?.trim() || null,
-            email: (data.email as string)?.trim() || null,
-            namaKonsultan: (data.namaKonsultan as string)?.trim() || null,
-            noTelpKonsultan: (data.noTelpKonsultan as string)?.trim() || null,
-            emailKonsultan: (data.emailKonsultan as string)?.trim() || null,
-            picDirect: (data.picDirect as string)?.trim() || null,
+            noTelp: joinList(splitList(data.noTelp as string)),
+            email: joinList(splitList(data.email as string)),
+            namaKonsultan: (data.namaKonsultan as string) || null,
+            noTelpKonsultan: (data.noTelpKonsultan as string) || null,
+            emailKonsultan: (data.emailKonsultan as string) || null,
+            picDirect: joinPics(splitPics(data.picDirect as string)),
           });
           ok++;
         } catch { fail++; }
@@ -529,13 +593,14 @@ export default function KontakManagementPage() {
         if (!row.namaPerusahaan?.trim()) { errors.push(`Baris ${rowNum}: namaPerusahaan wajib`); return; }
         const lo = row.namaPerusahaan.trim().toLowerCase();
         if (!companyMap.has(lo)) { errors.push(`Baris ${rowNum}: "${row.namaPerusahaan.trim()}" tidak ditemukan`); return; }
-        if (row.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email.trim())) { errors.push(`Baris ${rowNum}: format email tidak valid`); return; }
-        if (row.emailKonsultan?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.emailKonsultan.trim())) { errors.push(`Baris ${rowNum}: format email konsultan tidak valid`); return; }
+        if (splitList(row.email).some(em => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))) { errors.push(`Baris ${rowNum}: format email tidak valid`); return; }
+        if (splitAligned(row.emailKonsultan).some(em => em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))) { errors.push(`Baris ${rowNum}: format email konsultan tidak valid`); return; }
+        const kons = serializeKonsultans(parseKonsultans(row));
         validData.push({
           namaPerusahaan: companyMap.get(lo)!,
-          noTelp: row.noTelp?.trim() || '', email: row.email?.trim() || '',
-          namaKonsultan: row.namaKonsultan?.trim() || '', noTelpKonsultan: row.noTelpKonsultan?.trim() || '',
-          emailKonsultan: row.emailKonsultan?.trim() || '', picDirect: row.picDirect?.trim() || '',
+          noTelp: joinList(splitList(row.noTelp)) || '', email: joinList(splitList(row.email)) || '',
+          namaKonsultan: kons.namaKonsultan || '', noTelpKonsultan: kons.noTelpKonsultan || '',
+          emailKonsultan: kons.emailKonsultan || '', picDirect: joinPics(splitPics(row.picDirect)) || '',
         });
       });
       setParsedData(validData); setSkippedRowsCount(skipped);
@@ -665,75 +730,138 @@ export default function KontakManagementPage() {
       mkCol("expDate", "Exp Date", v => <span>{v ? formatDateId(String(v)) : "-"}</span>, { size: 130 }),
       mkCol("kota", "Kota", undefined, { size: 100 }),
       mkCol("provinsi", "Provinsi", undefined, { size: 110 }),
-      mkCol("picDirect", "PIC Direct", v => <span className="text-sm">{String(v ?? "") || "-"}</span>, { size: 120 }),
+      mkCol("picDirect", "PIC Direct", v => {
+        const list = splitPics(String(v ?? ""));
+        if (!list.length) return <span className="text-muted-foreground">-</span>;
+        if (list.length === 1) return <span className="text-sm whitespace-normal break-words">{list[0]}</span>;
+        return (
+          <ol className="text-sm space-y-0.5">
+            {list.map((p, i) => (
+              <li key={i} className="flex gap-1 whitespace-normal break-words">
+                <span className="text-muted-foreground shrink-0">{i + 1}.</span><span>{p}</span>
+              </li>
+            ))}
+          </ol>
+        );
+      }, { size: 160 }),
       mkCol("noTelp", "No Telp", (v, row) => {
-        const phone = String(v ?? "");
-        if (!phone) return <span className="text-muted-foreground">-</span>;
+        const list = splitList(String(v ?? ""));
+        if (!list.length) return <span className="text-muted-foreground">-</span>;
         return (
-          <div className="flex items-center gap-1">
-            <button onClick={() => copyToClipboard(phone, `Telp ${row.original.namaPerusahaan}`)}
-              className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-sm">
-              <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-              <span>{phone}</span>
-              {copiedItem === `Telp ${row.original.namaPerusahaan}`
-                ? <Check className="h-3 w-3 text-green-600 shrink-0" />
-                : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
-            </button>
-            <WhatsAppButton phone={phone} onClick={() => openWaDialog(row.original, phone)} />
-          </div>
+          <ol className="space-y-1">
+            {list.map((phone, i) => {
+              const key = `Telp ${list.length > 1 ? `${i + 1} ` : ""}${row.original.namaPerusahaan}`;
+              return (
+                <li key={i} className="flex items-center gap-1 h-6">
+                  {list.length > 1 && <span className="text-muted-foreground text-sm shrink-0 w-4">{i + 1}.</span>}
+                  <button onClick={() => copyToClipboard(phone, key)}
+                    className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-sm">
+                    <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
+                    <span>{phone}</span>
+                    {copiedItem === key
+                      ? <Check className="h-3 w-3 text-green-600 shrink-0" />
+                      : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
+                  </button>
+                  <WhatsAppButton phone={phone} onClick={() => openWaDialog(row.original, phone)} />
+                </li>
+              );
+            })}
+          </ol>
         );
-      }, { size: 170 }),
+      }, { size: 190 }),
       mkCol("email", "Email", (v, row) => {
-        const em = String(v ?? "");
-        if (!em) return <span className="text-muted-foreground">-</span>;
+        const list = splitList(String(v ?? ""));
+        if (!list.length) return <span className="text-muted-foreground">-</span>;
         return (
-          <button onClick={() => copyToClipboard(em, `Email ${row.original.namaPerusahaan}`)}
-            className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-xs truncate max-w-[160px]">
-            <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
-            <span className="truncate">{em}</span>
-            {copiedItem === `Email ${row.original.namaPerusahaan}`
-              ? <Check className="h-3 w-3 text-green-600 shrink-0" />
-              : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
-          </button>
+          <ol className="space-y-1">
+            {list.map((em, i) => {
+              const key = `Email ${list.length > 1 ? `${i + 1} ` : ""}${row.original.namaPerusahaan}`;
+              return (
+                <li key={i} className="flex items-center gap-1 h-6">
+                  {list.length > 1 && <span className="text-muted-foreground text-sm shrink-0 w-4">{i + 1}.</span>}
+                  <button onClick={() => copyToClipboard(em, key)}
+                    className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-xs truncate max-w-[160px]">
+                    <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
+                    <span className="truncate">{em}</span>
+                    {copiedItem === key
+                      ? <Check className="h-3 w-3 text-green-600 shrink-0" />
+                      : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         );
-      }, { size: 175, enableColumnFilter: false }),
-      mkCol("namaKonsultan", "Konsultan", v => {
-        const val = String(v ?? "");
-        return val
-          ? <div className="flex items-center gap-1 text-sm"><User className="h-3 w-3 text-muted-foreground shrink-0" /><span>{val}</span></div>
-          : <span className="text-muted-foreground italic text-xs">-</span>;
-      }, { size: 140 }),
-      mkCol("noTelpKonsultan", "Telp Kslt", (v, row) => {
-        const phone = String(v ?? "");
-        if (!phone) return <span className="text-muted-foreground">-</span>;
+      }, { size: 195, enableColumnFilter: false }),
+      mkCol("namaKonsultan", "Konsultan", (_v, row) => {
+        const list = parseKonsultans(row.original);
+        if (!list.length) return <span className="text-muted-foreground italic text-xs">-</span>;
         return (
-          <div className="flex items-center gap-1">
-            <button onClick={() => copyToClipboard(phone, `Telp Kslt ${row.original.namaPerusahaan}`)}
-              className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-sm">
-              <Phone className="h-3 w-3 text-purple-500 shrink-0" />
-              <span>{phone}</span>
-              {copiedItem === `Telp Kslt ${row.original.namaPerusahaan}`
-                ? <Check className="h-3 w-3 text-green-600 shrink-0" />
-                : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
-            </button>
-            <WhatsAppButton phone={phone} onClick={() => openWaDialog(row.original, phone)} />
-          </div>
+          <ol className="space-y-1">
+            {list.map((k, i) => (
+              <li key={i} className="flex items-center gap-1 text-sm h-6">
+                {list.length > 1 ? <span className="text-muted-foreground shrink-0 w-4">{i + 1}.</span> : <User className="h-3 w-3 text-muted-foreground shrink-0" />}
+                <span className="truncate" title={k.nama}>{k.nama || "-"}</span>
+              </li>
+            ))}
+          </ol>
         );
-      }, { size: 170 }),
-      mkCol("emailKonsultan", "Email Kslt", (v, row) => {
-        const em = String(v ?? "");
-        if (!em) return <span className="text-muted-foreground">-</span>;
+      }, { size: 160 }),
+      mkCol("noTelpKonsultan", "Telp Kslt", (_v, row) => {
+        const list = parseKonsultans(row.original);
+        if (!list.some(k => k.telp)) return <span className="text-muted-foreground">-</span>;
         return (
-          <button onClick={() => copyToClipboard(em, `Email Kslt ${row.original.namaPerusahaan}`)}
-            className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-xs truncate max-w-[160px]">
-            <Mail className="h-3 w-3 text-purple-500 shrink-0" />
-            <span className="truncate">{em}</span>
-            {copiedItem === `Email Kslt ${row.original.namaPerusahaan}`
-              ? <Check className="h-3 w-3 text-green-600 shrink-0" />
-              : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
-          </button>
+          <ol className="space-y-1">
+            {list.map((k, i) => {
+              const key = `Telp Konsultan ${i + 1} ${row.original.namaPerusahaan}`;
+              return (
+                <li key={i} className="flex items-center gap-1 h-6">
+                  {list.length > 1 && <span className="text-muted-foreground text-sm shrink-0 w-4">{i + 1}.</span>}
+                  {k.telp ? (
+                    <>
+                      <button onClick={() => copyToClipboard(k.telp, key)}
+                        className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-sm">
+                        <Phone className="h-3 w-3 text-purple-500 shrink-0" />
+                        <span>{k.telp}</span>
+                        {copiedItem === key
+                          ? <Check className="h-3 w-3 text-green-600 shrink-0" />
+                          : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
+                      </button>
+                      <WhatsAppButton phone={k.telp} onClick={() => openWaDialog(row.original, k.telp)} />
+                    </>
+                  ) : <span className="text-muted-foreground text-sm">-</span>}
+                </li>
+              );
+            })}
+          </ol>
         );
-      }, { size: 175, enableColumnFilter: false }),
+      }, { size: 190 }),
+      mkCol("emailKonsultan", "Email Kslt", (_v, row) => {
+        const list = parseKonsultans(row.original);
+        if (!list.some(k => k.email)) return <span className="text-muted-foreground">-</span>;
+        return (
+          <ol className="space-y-1">
+            {list.map((k, i) => {
+              const key = `Email Konsultan ${i + 1} ${row.original.namaPerusahaan}`;
+              return (
+                <li key={i} className="flex items-center gap-1 h-6">
+                  {list.length > 1 && <span className="text-muted-foreground text-sm shrink-0 w-4">{i + 1}.</span>}
+                  {k.email ? (
+                    <button onClick={() => copyToClipboard(k.email, key)}
+                      className="flex items-center gap-1 hover:bg-muted/50 rounded px-1 py-0.5 transition-colors cursor-pointer group text-xs truncate max-w-[160px]">
+                      <Mail className="h-3 w-3 text-purple-500 shrink-0" />
+                      <span className="truncate">{k.email}</span>
+                      {copiedItem === key
+                        ? <Check className="h-3 w-3 text-green-600 shrink-0" />
+                        : <Copy className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0" />}
+                    </button>
+                  ) : <span className="text-muted-foreground text-sm">-</span>}
+                </li>
+              );
+            })}
+          </ol>
+        );
+      }, { size: 195, enableColumnFilter: false }),
       {
         id: "aksi",
         header: "Aksi",
@@ -787,10 +915,11 @@ export default function KontakManagementPage() {
       const d = r.original;
       return {
         "Nama Perusahaan": d.namaPerusahaan, "PIC CRM": d.picCrm,
-        "Kota": d.kota, "Provinsi": d.provinsi, "PIC Direct": d.picDirect ?? "",
-        "No Telp": d.noTelp ?? "", "Email": d.email ?? "",
-        "Konsultan": d.namaKonsultan ?? "", "Telp Konsultan": d.noTelpKonsultan ?? "",
-        "Email Konsultan": d.emailKonsultan ?? "",
+        "Kota": d.kota, "Provinsi": d.provinsi, "PIC Direct": splitPics(d.picDirect).join("; "),
+        "No Telp": splitList(d.noTelp).join("; "), "Email": splitList(d.email).join("; "),
+        "Konsultan": parseKonsultans(d).map(k => k.nama).join("; "),
+        "Telp Konsultan": parseKonsultans(d).map(k => k.telp).join("; "),
+        "Email Konsultan": parseKonsultans(d).map(k => k.email).join("; "),
       };
     });
     const ws = XLSX.utils.json_to_sheet(exportData);
@@ -1227,12 +1356,12 @@ export default function KontakManagementPage() {
                             <tr key={i} className="border-t hover:bg-muted/30">
                               <td className="px-3 py-1.5 border-r text-muted-foreground">{i + 1}</td>
                               <td className="px-3 py-1.5 border-r font-medium">{row.namaPerusahaan}</td>
-                              <td className="px-3 py-1.5 border-r">{row.noTelp || <span className="text-muted-foreground">-</span>}</td>
-                              <td className="px-3 py-1.5 border-r">{row.email || <span className="text-muted-foreground">-</span>}</td>
-                              <td className="px-3 py-1.5 border-r">{row.namaKonsultan || <span className="text-muted-foreground">-</span>}</td>
-                              <td className="px-3 py-1.5 border-r">{row.noTelpKonsultan || <span className="text-muted-foreground">-</span>}</td>
-                              <td className="px-3 py-1.5 border-r">{row.emailKonsultan || <span className="text-muted-foreground">-</span>}</td>
-                              <td className="px-3 py-1.5">{row.picDirect || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 border-r whitespace-pre-line">{row.noTelp || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 border-r whitespace-pre-line">{row.email || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 border-r whitespace-pre-line">{row.namaKonsultan || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 border-r whitespace-pre-line">{row.noTelpKonsultan || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 border-r whitespace-pre-line">{row.emailKonsultan || <span className="text-muted-foreground">-</span>}</td>
+                              <td className="px-3 py-1.5 whitespace-pre-line">{row.picDirect || <span className="text-muted-foreground">-</span>}</td>
                             </tr>
                           ))}
                         </tbody>

@@ -27,6 +27,8 @@ import {
   IconUserCheck,
   IconClipboardData,
   IconCategory,
+  IconPlayerPause,
+  IconCircleX,
 } from "@tabler/icons-react"
 
 import { NavMain, type NavItem } from "@/components/nav-main"
@@ -66,6 +68,8 @@ const getNavigationSections = (role: string): NavSection[] => {
         label: "Dashboard",
         items: [
           { title: "Pencapaian CRM", url: "/dashboard-manager/dashboard-data", icon: IconChartPie },
+          { title: "Suspend", url: "/dashboard-manager/suspend", icon: IconPlayerPause },
+          { title: "Loss",    url: "/dashboard-manager/loss",    icon: IconCircleX },
         ],
       },
       {
@@ -91,6 +95,8 @@ const getNavigationSections = (role: string): NavSection[] => {
       label: "Dashboard",
       items: [
         { title: "Pencapaian CRM",            url: "/dashboard-manager/dashboard-data",          icon: IconChartPie },
+        { title: "Suspend",                   url: "/dashboard-manager/suspend",                 icon: IconPlayerPause },
+        { title: "Loss",                      url: "/dashboard-manager/loss",                    icon: IconCircleX },
         { title: "Pencapaian PRM & Referral", url: "/dashboard-manager/pencapaian-prm-referral", icon: IconChartBar },
         { title: "Struktur Divisi CRP",       url: "/dashboard-manager/struktur-divisi-crp",     icon: IconSitemap },
         { title: "Kolaborasi CRM",            url: "/dashboard-manager/kolaborasi-crm",          icon: IconUsersGroup },

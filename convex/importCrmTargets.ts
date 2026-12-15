@@ -16,6 +16,7 @@ export const insertCrmTarget = mutation({
     alasan: v.optional(v.string()),
     category: v.optional(v.string()),
     luarKota: v.optional(v.string()),
+    negara: v.optional(v.string()),
     provinsi: v.string(),
     kota: v.string(),
     alamat: v.string(),
@@ -41,6 +42,7 @@ export const insertCrmTarget = mutation({
     const now = Date.now();
     const crmTargetId = await ctx.db.insert("crmTargets", {
       ...args,
+      negara: args.negara || "Indonesia",
       segment: await ensureSegmentInMaster(ctx, args.segment),
       createdAt: now,
       updatedAt: now,

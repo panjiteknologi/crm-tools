@@ -16,6 +16,7 @@ export interface CrmTarget {
   category?: string;
   kuadran?: string;
   luarKota?: string;
+  negara?: string;
   provinsi: string;
   kota: string;
   alamat: string;
@@ -44,6 +45,7 @@ export interface CrmTarget {
   tanggalKunjungan?: string;
   statusKunjungan?: string;
   catatanKunjungan?: string;
+  keterangan?: string;
   fotoBuktiKunjungan?: string;
   /** Diisi oleh query ringan (useAllCrmTargetsLite) sebagai pengganti fotoBuktiKunjungan */
   hasFotoBukti?: boolean;
@@ -53,6 +55,12 @@ export interface CrmTarget {
   namaKonsultan?: string;
   noTelpKonsultan?: string;
   emailKonsultan?: string;
+  waKonfirmasiTo?: string;
+  waKonfirmasiSentAt?: number;
+  waKonfirmasiMessageId?: string;
+  waKonfirmasiError?: string;
+  waKonfirmasiJawaban?: string;
+  waKonfirmasiRespondedAt?: number;
   createdAt: number;
   updatedAt: number;
 }
