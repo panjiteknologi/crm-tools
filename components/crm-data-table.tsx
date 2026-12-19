@@ -1160,7 +1160,14 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
             )}
           </div>
         );
-      }, { enableColumnFilter: false, enableGrouping: false, enableSorting: false, size: 105 }),
+      }, {
+        // Nilai kolom = "Ada" / "Belum ada" supaya filter header bisa memilah data yang sudah punya file.
+        accessorKey: undefined,
+        id: "sertifikatFileId",
+        accessorFn: (r: CrmTarget) => (r.sertifikatFileId ? "Ada" : "Belum ada"),
+        enableSorting: false,
+        size: 115,
+      } as Partial<ColumnDef<CrmTarget>>),
       mkCol("tanggalKunjungan", "Tgl Kunjungan", v => fmtDateFull(String(v ?? "")), {
         size: 110,
         getGroupingValue: (row: CrmTarget) => extractMonthYear(row.tanggalKunjungan),

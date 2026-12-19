@@ -160,7 +160,7 @@ export function SertifikatDialog({
           ) : url ? (
             <iframe
               key={url}
-              src={`${url}#navpanes=0&zoom=75`}
+              src={`${url}#navpanes=0&zoom=50`}
               title={`Sertifikat ${target.namaPerusahaan}`}
               className="block h-full w-full rounded-md bg-white shadow-xl shadow-purple-900/10 ring-1 ring-purple-100 dark:ring-purple-900"
             />

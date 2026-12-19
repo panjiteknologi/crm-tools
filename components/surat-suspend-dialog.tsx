@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useAction, useMutation } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import {
   AlertCircle,
+  Award,
   Building2,
   CalendarClock,
   CheckCircle2,
@@ -30,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { WhatsAppIcon, renderWaPreview } from "@/lib/wa-utils";
+import { namaFileSertifikat } from "@/components/sertifikat-dialog";
 import { cn } from "@/lib/utils";
 import {
   buildSuratSuspendDefaults,
@@ -186,9 +188,13 @@ export function SuratSuspendDialog({ target, onClose }: { target: CrmTarget; onC
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
   const [sending, setSending] = useState(false);
-  const [tab, setTab] = useState<"pdf" | "wa">("pdf");
+  const [tab, setTab] = useState<"pdf" | "wa" | "sertifikat">("pdf");
+  const sertifikatUrl = useQuery(
+    api.sertifikat.getUrl,
+    tab === "sertifikat" && target.sertifikatFileId ? { id: target._id as Id<"crmTargets"> } : "skip",
+  );
   // Zoom preview PDF (persen, 0 = pas satu halaman).
-  const ZOOM_DEFAULT = 75;
+  const ZOOM_DEFAULT = 50;
   const [zoom, setZoom] = useState(ZOOM_DEFAULT);
 
   const generateUploadUrl = useMutation(api.waSuspend.generateUploadUrl);
@@ -467,7 +473,7 @@ export function SuratSuspendDialog({ target, onClose }: { target: CrmTarget; onC
           <div className="flex min-h-[70vh] flex-col lg:min-h-0">
             <div className="flex shrink-0 items-center gap-3 border-b border-purple-100 px-4 py-2.5 sm:px-6 dark:border-purple-900/60">
               <div className="inline-flex rounded-lg bg-purple-100/70 p-0.5 text-xs font-medium dark:bg-purple-950/50">
-                {([["pdf", "Surat PDF"], ["wa", "Pesan WhatsApp"]] as const).map(([key, label]) => (
+                {([["pdf", "Surat PDF"], ["wa", "Pesan WhatsApp"], ["sertifikat", "Sertifikat"]] as const).map(([key, label]) => (
                   <button key={key} type="button" onClick={() => setTab(key)}
                     className={cn(
                       "rounded-md px-3 py-1.5 transition-colors",
@@ -477,12 +483,12 @@ export function SuratSuspendDialog({ target, onClose }: { target: CrmTarget; onC
                   </button>
                 ))}
               </div>
-              {tab === "pdf" && (
+              {tab !== "wa" && (
                 <div className="flex items-center gap-0.5 rounded-lg border border-purple-100 bg-white p-0.5 text-purple-700 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-200">
                   <button type="button" aria-label="Perkecil" title="Perkecil"
                     className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-purple-50 disabled:opacity-40 dark:hover:bg-purple-900/50"
-                    disabled={zoom !== 0 && zoom <= 50}
-                    onClick={() => setZoom((z) => Math.max(50, (z || 100) - 25))}>
+                    disabled={zoom !== 0 && zoom <= 25}
+                    onClick={() => setZoom((z) => Math.max(25, (z || 75) - 25))}>
                     <ZoomOut className="h-4 w-4" />
                   </button>
                   <button type="button" title={`Kembali ke ${ZOOM_DEFAULT}%`}
@@ -509,11 +515,32 @@ export function SuratSuspendDialog({ target, onClose }: { target: CrmTarget; onC
               )}
               <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 {rendering ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> : <FileText className="h-3.5 w-3.5 shrink-0" />}
-                <span className="truncate">{fileName}</span>
+                <span className="truncate">{tab === "sertifikat" ? (target.sertifikatFileId ? namaFileSertifikat(target) : "Belum ada sertifikat") : fileName}</span>
               </span>
             </div>
 
-            {tab === "pdf" ? (
+            {tab === "sertifikat" ? (
+              <div className="relative flex min-h-0 flex-1 bg-gradient-to-br from-purple-50 via-slate-50 to-indigo-50 p-3 sm:p-4 dark:from-purple-950/30 dark:via-slate-950 dark:to-indigo-950/30">
+                {!target.sertifikatFileId || sertifikatUrl === null ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+                    <Award className="h-10 w-10 text-purple-300" />
+                    Belum ada file sertifikat untuk data ini.
+                    <span className="text-xs">Upload lewat kolom Sertifikat di tabel CRM Data.</span>
+                  </div>
+                ) : sertifikatUrl ? (
+                  <iframe
+                    key={`${sertifikatUrl}-${zoom}`}
+                    src={`${sertifikatUrl}#toolbar=0&navpanes=0&${zoom === 0 ? "view=Fit" : `zoom=${zoom}`}`}
+                    title={`Sertifikat ${target.namaPerusahaan}`}
+                    className="block h-[75vh] w-full rounded-md bg-white shadow-xl shadow-purple-900/10 ring-1 ring-purple-100 lg:h-full dark:ring-purple-900"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Memuat sertifikat…
+                  </div>
+                )}
+              </div>
+            ) : tab === "pdf" ? (
               <div className="relative flex min-h-0 flex-1 bg-gradient-to-br from-purple-50 via-slate-50 to-indigo-50 p-3 sm:p-4 dark:from-purple-950/30 dark:via-slate-950 dark:to-indigo-950/30">
                 {pdfUrl ? (
                   // key memaksa viewer memuat ulang supaya parameter zoom dipakai.
