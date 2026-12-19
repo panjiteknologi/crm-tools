@@ -187,6 +187,13 @@ export default defineSchema({
     waKonfirmasiError: v.optional(v.string()), // error kirim terakhir
     waKonfirmasiJawaban: v.optional(v.string()), // LANJUT / TIDAK_LANJUT
     waKonfirmasiRespondedAt: v.optional(v.number()), // waktu klien menjawab
+    // Notifikasi suspend via WhatsApp + surat PDF (convex/waSuspend.ts)
+    waSuspendTo: v.optional(v.string()), // nomor tujuan terakhir
+    waSuspendSentAt: v.optional(v.number()), // waktu kirim terakhir
+    waSuspendMessageId: v.optional(v.string()), // id pesan dari Meta
+    waSuspendError: v.optional(v.string()), // error kirim terakhir
+    suratSuspendStorageId: v.optional(v.id("_storage")), // PDF surat suspend terakhir
+    suratSuspendNomor: v.optional(v.string()), // nomor surat suspend terakhir
     // Audit fields (sesuai request)
     created_by: v.optional(v.id("users")), // CREATED BY - User yang membuat data
     createdAt: v.number(), // CREATED AT - Timestamp pembuatan

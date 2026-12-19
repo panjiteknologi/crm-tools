@@ -4,7 +4,7 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { useAllCrmTargets } from '@/hooks/use-all-crm-targets';
+import { useAllCrmTargetsLiteWithProgress, getLastCrmTargetsTotal } from '@/hooks/use-all-crm-targets';
 import {
   ColumnDef, ColumnFiltersState, ExpandedState, FilterFn, GroupingState,
   PaginationState, SortingState, VisibilityState, Column, Row,
@@ -40,7 +40,7 @@ import {
 import { Search, Edit, Phone, Mail, User, Building, Save, X, Plus, Trash2, Building2, Briefcase, Copy, Check, Download, FileSpreadsheet, Upload, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { WhatsAppIcon, formatPhoneForWa, buildWaMessage, renderWaPreview, formatDateId } from '@/lib/wa-utils';
 import { toast } from 'sonner';
-import { InfinityLoader } from '@/components/ui/infinity-loader';
+import { CountingLoader } from '@/components/ui/counting-loader';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { CrmTarget } from '@/lib/crm-types';
 import { splitPics, joinPics, parseKonsultans, serializeKonsultans, splitAligned, splitList, joinList, Konsultan } from '@/lib/pic-utils';
@@ -448,7 +448,9 @@ export default function KontakManagementPage() {
   const isMobile = useMediaQuery("(max-width: 768px)");
 
   // ── Convex ────────────────────────────────────────────────────────────────
-  const crmTargets = useAllCrmTargets();
+  // Versi ringan (tanpa foto bukti kunjungan) agar loading lebih cepat; halaman ini tidak memakai foto
+  const { data: crmTargets, loaded: loadedCount } = useAllCrmTargetsLiteWithProgress();
+  const [lastTotal] = useState(() => getLastCrmTargetsTotal());
   const updateTargetMutation = useMutation(api.crmTargets.updateCrmTarget);
   const isLoading = crmTargets === undefined;
 
@@ -931,9 +933,11 @@ export default function KontakManagementPage() {
   // ── Render ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <InfinityLoader />
-      </div>
+      <CountingLoader
+        className="min-h-[70vh]"
+        loaded={loadedCount}
+        total={lastTotal && lastTotal >= loadedCount ? lastTotal : undefined}
+      />
     );
   }
 

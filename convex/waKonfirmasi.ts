@@ -13,7 +13,8 @@ import type { Id } from "./_generated/dataModel";
 //   3. Meta mengirim nfm_reply ke webhook tsi-tools (pemilik nomor). tsi-tools
 //      meneruskan jawaban ber-flow_token "crm." ke
 //      {CONVEX_SITE_URL}/whatsapp/crm-flow-reply (lihat convex/http.ts).
-//   4. applyFlowReply: Lanjut → DONE, Tidak Lanjut → LOSS (hanya bila masih WAITING).
+//   4. applyFlowReply: Lanjut → DONE, Tidak Lanjut → LOSS (hanya bila masih WAITING
+//      atau SUSPEND — template suspend memakai Flow yang sama).
 //
 // Env Convex crm-tools — `npx convex env set <NAME> <value>`:
 //   WHATSAPP_ACCESS_TOKEN      — sama dengan tsi-tools
@@ -26,7 +27,7 @@ import type { Id } from "./_generated/dataModel";
 
 const TOKEN_PREFIX = "crm.";
 
-const TAHAPAN: Record<string, string> = {
+export const TAHAPAN: Record<string, string> = {
   IA: "Initial Audit",
   RC: "Recertification",
   SV1: "Surveillance 1",
@@ -84,14 +85,14 @@ export async function verifyFlowToken(token: string): Promise<string | null> {
 
 // ── Format nilai template ────────────────────────────────────────────────────
 
-function formatPhone(phone: string): string {
+export function formatPhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   if (digits.startsWith("0")) return "62" + digits.slice(1);
   if (digits.startsWith("62")) return digits;
   return "62" + digits;
 }
 
-function formatTanggal(dateStr?: string): string {
+export function formatTanggal(dateStr?: string): string {
   if (!dateStr) return "-";
   const p = dateStr.split("-");
   if (p.length !== 3) return dateStr;
@@ -108,7 +109,7 @@ function formatStandar(std?: string, produk?: string): string {
 }
 
 // Meta menolak parameter berisi newline/tab atau 4+ spasi berturut-turut (132018).
-function clean(s: string | undefined, fallback = "-"): string {
+export function clean(s: string | undefined, fallback = "-"): string {
   const t = (s ?? "").replace(/[\r\n\t]+/g, " ").replace(/ {4,}/g, "   ").trim();
   return t || fallback;
 }
@@ -119,7 +120,7 @@ function splitLines(value?: string): string[] {
 
 // Nama penerima mengikuti nomor tujuan: nomor perusahaan → PIC direct pertama,
 // nomor konsultan → nama konsultan pada baris yang sama.
-function namaPenerima(
+export function namaPenerima(
   t: { noTelp?: string; picDirect?: string; noTelpKonsultan?: string; namaKonsultan?: string },
   phone: string,
 ): string {
@@ -173,7 +174,7 @@ export const markSent = internalMutation({
   },
 });
 
-function metaError(status: number, text: string): string {
+export function metaError(status: number, text: string): string {
   try {
     const e = JSON.parse(text)?.error;
     if (e) return `${e.code ?? status} ${e.message ?? ""}${e.error_data?.details ? ` — ${e.error_data.details}` : ""}`.trim();
@@ -360,8 +361,11 @@ export const applyFlowReply = internalMutation({
     const now = Date.now();
     const jejak = { waKonfirmasiJawaban: jawaban, waKonfirmasiRespondedAt: now };
 
-    // Klik ganda / jawaban terlambat tidak boleh menimpa status yang sudah diubah tim.
-    if ((t.status || "").toUpperCase() !== "WAITING") {
+    // Flow yang sama dipakai template konfirmasi (WAITING) dan notifikasi suspend
+    // (SUSPEND, convex/waSuspend.ts). Klik ganda / jawaban terlambat tidak boleh
+    // menimpa status yang sudah diubah tim.
+    const statusAwal = (t.status || "").toUpperCase();
+    if (statusAwal !== "WAITING" && statusAwal !== "SUSPEND") {
       await ctx.db.patch(id, jejak);
       console.log(`[wa][crm] ${id}: jawaban ${jawaban} diabaikan, status sudah ${t.status}`);
       return { ok: false, reason: "not_waiting", status: t.status };
@@ -371,7 +375,7 @@ export const applyFlowReply = internalMutation({
       tahun && bulan
         ? `${BULAN[bulan - 1][0].toUpperCase()}${BULAN[bulan - 1].slice(1)} ${tahun}`
         : tahun || (bulan ? BULAN[bulan - 1] : "");
-    const sumber = `Konfirmasi via WhatsApp${fromPhone ? ` (${fromPhone})` : ""}`;
+    const sumber = `Konfirmasi ${statusAwal === "SUSPEND" ? "suspend " : ""}via WhatsApp${fromPhone ? ` (${fromPhone})` : ""}`;
 
     if (jawaban === "LANJUT") {
       const catatanBaru = [`${sumber}: LANJUT`, rencana && `rencana audit ${rencana}`, catatan]

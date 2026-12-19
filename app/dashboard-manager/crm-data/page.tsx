@@ -25,7 +25,7 @@ import masterStandarData from '@/data/master-standar.json';
 import masterEaCodeData from '@/data/master-ea-code.json';
 import masterAlasanData from '@/data/master-alasan.json';
 import masterTahapanData from '@/data/master-tahapan.json';
-import { InfinityLoader } from '@/components/ui/infinity-loader';
+import { CountingLoader } from '@/components/ui/counting-loader';
 import { FilterSection } from '@/components/filters/FilterSection';
 import { FilterDateSection } from '@/components/filters/FilterDateSection';
 import { FilterPicCrmSection } from '@/components/filters/FilterPicCrmSection';
@@ -37,7 +37,7 @@ import { FilterBulanAuditSustain } from '@/components/filters/FilterBulanAuditSu
 import { FilterBulanAudit } from '@/components/filters/FilterBulanAudit';
 import { EditCrmDialog } from '@/components/crm-edit-dialog';
 import { CrmDataTable } from '@/components/crm-data-table';
-import { useAllCrmTargetsLite } from '@/hooks/use-all-crm-targets';
+import { useAllCrmTargetsLiteWithProgress, getLastCrmTargetsTotal } from '@/hooks/use-all-crm-targets';
 
 interface CrmTarget {
   _id: Id<"crmTargets">;
@@ -774,7 +774,8 @@ export default function CrmDataManagementPage() {
   const [activeFilterSheet, setActiveFilterSheet] = useState<string | null>(null);
   const [statsOpen, setStatsOpen] = useState(false);
   // Fetch CRM targets and user permissions
-  const crmTargets = useAllCrmTargetsLite();
+  const { data: crmTargets, loaded: loadedCount } = useAllCrmTargetsLiteWithProgress();
+  const [lastTotal] = useState(() => getLastCrmTargetsTotal());
   const allUsers = useQuery(api.auth.getAllUsers);
   const associates = useQuery(api.masterAssociate.getAssociates);
   const segments = useQuery(api.masterSegmentKlien.getSegments);
@@ -2077,15 +2078,11 @@ export default function CrmDataManagementPage() {
   // Show loading indicator while data is being fetched
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen">
-        <InfinityLoader size="lg" />
-        <p className="mt-6 text-sm font-medium bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-          Loading CRM Data...
-        </p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Please wait while we fetch your data
-        </p>
-      </div>
+      <CountingLoader
+        className="min-h-[70vh]"
+        loaded={loadedCount}
+        total={lastTotal && lastTotal >= loadedCount ? lastTotal : undefined}
+      />
     );
   }
 

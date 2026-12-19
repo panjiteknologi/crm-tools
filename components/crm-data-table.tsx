@@ -100,6 +100,7 @@ import { Id } from "@/convex/_generated/dataModel";
 import { CrmTarget } from "@/lib/crm-types";
 import { CrmBulkEditDialog } from "@/components/crm-bulk-edit-dialog";
 import { EditCrmDialog } from "@/components/crm-edit-dialog";
+import { SuratSuspendDialog } from "@/components/surat-suspend-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WhatsAppIcon, formatPhoneForWa, buildWaMessage, renderWaPreview } from "@/lib/wa-utils";
@@ -787,6 +788,7 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [waDialog, setWaDialog] = useState<{ open: boolean; phone: string; target: CrmTarget; message: string } | null>(null);
   const [waTab, setWaTab] = useState<"preview" | "edit">("preview");
+  const [suspendTarget, setSuspendTarget] = useState<CrmTarget | null>(null);
   const kirimKonfirmasiWa = useAction(api.waKonfirmasi.kirimKonfirmasi);
   const [sendingKonfirmasi, setSendingKonfirmasi] = useState(false);
 
@@ -937,9 +939,27 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       mkCol("segment", "Segment", v => v ? <SegmentBadge value={String(v)} /> : (
         <span className="text-muted-foreground">-</span>
       ), { size: 150 }),
-      mkCol("status", "Status", v => v ? (
-        <Badge variant="outline" className={`text-[10px] ${getStatusBadgeColor(String(v))}`}>{String(v)}</Badge>
-      ) : "-", { size: 85 }),
+      mkCol("status", "Status", (v, row) => {
+        if (!v) return "-";
+        const badge = <Badge variant="outline" className={`text-[10px] ${getStatusBadgeColor(String(v))}`}>{String(v)}</Badge>;
+        if (String(v).toUpperCase() !== "SUSPEND") return badge;
+        const t = row.original;
+        return (
+          <div className="flex items-center gap-1">
+            {badge}
+            <button onClick={e => { e.stopPropagation(); setSuspendTarget(t); }}
+              className="relative flex items-center justify-center h-5 w-5 rounded hover:bg-green-50 dark:hover:bg-green-950/30 transition-colors cursor-pointer shrink-0"
+              title={t.waSuspendSentAt
+                ? `Surat suspend terakhir dikirim ${new Date(t.waSuspendSentAt).toLocaleString("id-ID")}${t.waSuspendError ? " (gagal)" : ""}`
+                : "Kirim notifikasi & surat suspend via WhatsApp"}>
+              <WhatsAppIcon className="h-3 w-3 text-green-500" />
+              {t.waSuspendSentAt && (
+                <span className={`absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ${t.waSuspendError ? "bg-red-500" : "bg-green-600"}`} />
+              )}
+            </button>
+          </div>
+        );
+      }, { size: 105 }),
       mkCol("alasan", "Alasan", v => (
         <span className="break-words leading-snug">{String(v ?? "") || "-"}</span>
       ), { size: 160 }),
@@ -1730,6 +1750,10 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
           </AlertDialog>
         );
       })()}
+
+      {suspendTarget && (
+        <SuratSuspendDialog key={suspendTarget._id} target={suspendTarget} onClose={() => setSuspendTarget(null)} />
+      )}
 
       {/* ── WhatsApp Dialog ── */}
       {waDialog && (
