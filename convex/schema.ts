@@ -172,6 +172,7 @@ export default defineSchema({
     statusPembayaran: v.optional(v.union(v.literal("Lunas"), v.literal("Belum Lunas"), v.literal("Sudah DP"))), // STATUS PEMBAYARAN
     statusKomisi: v.optional(v.union(v.literal("Sudah Diajukan"), v.literal("Belum Diajukan"), v.literal("Tidak Ada"))), // STATUS KOMISI
     nomorSertifikat: v.optional(v.string()), // NOMOR SERTIFIKAT
+    sertifikatFileId: v.optional(v.id("_storage")), // FILE PDF SERTIFIKAT (convex/sertifikat.ts)
     regeneratedFrom: v.optional(v.id("crmTargets")), // Sumber data hasil regenerate (cegah duplikat)
     // Contact fields (tambahkan baru)
     noTelp: v.optional(v.string()), // No Telp Perusahaan

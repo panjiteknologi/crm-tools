@@ -45,6 +45,7 @@ import {
   IconPlus,
   IconCalendar,
 } from "@tabler/icons-react";
+import { FileCheck2, Loader2, Upload } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Badge } from "@/components/ui/badge";
@@ -101,6 +102,7 @@ import { CrmTarget } from "@/lib/crm-types";
 import { CrmBulkEditDialog } from "@/components/crm-bulk-edit-dialog";
 import { EditCrmDialog } from "@/components/crm-edit-dialog";
 import { SuratSuspendDialog } from "@/components/surat-suspend-dialog";
+import { SertifikatDialog, useSertifikatPicker, useUploadSertifikat } from "@/components/sertifikat-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WhatsAppIcon, formatPhoneForWa, buildWaMessage, renderWaPreview } from "@/lib/wa-utils";
@@ -212,7 +214,7 @@ const BASE_COLUMN_IDS = [
   "bulanTtdNotif", "bulanAudit", "hargaTerupdate", "trimmingValue", "lossValue",
   "cashback", "terminPembayaran", "statusInvoice", "statusPembayaran",
   "statusKomisi", "statusSertifikat", "tanggalKunjungan", "statusKunjungan",
-  "fotoBuktiKunjungan", "picDirect", "noTelp", "email",
+  "fotoBuktiKunjungan", "sertifikatFileId", "picDirect", "noTelp", "email",
   "namaKonsultan", "noTelpKonsultan", "emailKonsultan",
 ];
 
@@ -789,6 +791,10 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
   const [waDialog, setWaDialog] = useState<{ open: boolean; phone: string; target: CrmTarget; message: string } | null>(null);
   const [waTab, setWaTab] = useState<"preview" | "edit">("preview");
   const [suspendTarget, setSuspendTarget] = useState<CrmTarget | null>(null);
+  const [sertifikatTarget, setSertifikatTarget] = useState<CrmTarget | null>(null);
+  const { upload: uploadSertifikat, uploadingId: uploadingSertifikatId } = useUploadSertifikat();
+  const sertifikatPicker = useSertifikatPicker((t, f) => void uploadSertifikat(t, f));
+  const openSertifikatPicker = sertifikatPicker.open;
   const kirimKonfirmasiWa = useAction(api.waKonfirmasi.kirimKonfirmasi);
   const [sendingKonfirmasi, setSendingKonfirmasi] = useState(false);
 
@@ -1131,6 +1137,30 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         },
       }),
       mkCol("nomorSertifikat", "No. Sertifikat", undefined, { size: 140 }),
+      mkCol("sertifikatFileId", "Sertifikat", (_v, row) => {
+        const t = row.original;
+        if (uploadingSertifikatId === t._id) return <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />;
+        return (
+          <div className="flex items-center gap-1">
+            {t.sertifikatFileId ? (
+              <button onClick={e => { e.stopPropagation(); setSertifikatTarget(t); }}
+                className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700 ring-1 ring-inset ring-purple-200 transition-colors hover:bg-purple-100 cursor-pointer dark:bg-purple-950/40 dark:text-purple-300 dark:ring-purple-800"
+                title="Lihat sertifikat">
+                <FileCheck2 className="h-3 w-3" /> Lihat
+              </button>
+            ) : (
+              <span className="text-muted-foreground">-</span>
+            )}
+            {canEdit && (
+              <button onClick={e => { e.stopPropagation(); openSertifikatPicker(t); }}
+                className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-purple-50 hover:text-purple-700 cursor-pointer shrink-0 dark:hover:bg-purple-950/40"
+                title={t.sertifikatFileId ? "Ganti file sertifikat (PDF)" : "Upload sertifikat (PDF)"}>
+                <Upload className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        );
+      }, { enableColumnFilter: false, enableGrouping: false, enableSorting: false, size: 105 }),
       mkCol("tanggalKunjungan", "Tgl Kunjungan", v => fmtDateFull(String(v ?? "")), {
         size: 110,
         getGroupingValue: (row: CrmTarget) => extractMonthYear(row.tanggalKunjungan),
@@ -1216,7 +1246,7 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       noCol,
       ...baseColumns,
     ];
-  }, [canEdit]);
+  }, [canEdit, uploadingSertifikatId, openSertifikatPicker]);
 
   // Date range pre-filter
   const dateFilteredData = useMemo(() => {
@@ -1750,6 +1780,11 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
           </AlertDialog>
         );
       })()}
+
+      {sertifikatPicker.input}
+      {sertifikatTarget && (
+        <SertifikatDialog key={sertifikatTarget._id} target={sertifikatTarget} canEdit={canEdit} onClose={() => setSertifikatTarget(null)} />
+      )}
 
       {suspendTarget && (
         <SuratSuspendDialog key={suspendTarget._id} target={suspendTarget} onClose={() => setSuspendTarget(null)} />

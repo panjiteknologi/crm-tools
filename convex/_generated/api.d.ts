@@ -34,6 +34,7 @@ import type * as nps from "../nps.js";
 import type * as prmReferralPencapaian from "../prmReferralPencapaian.js";
 import type * as roles from "../roles.js";
 import type * as seed from "../seed.js";
+import type * as sertifikat from "../sertifikat.js";
 import type * as staffTargets from "../staffTargets.js";
 import type * as strukturDivisi from "../strukturDivisi.js";
 import type * as strukturDivisiCrp from "../strukturDivisiCrp.js";
@@ -80,6 +81,7 @@ declare const fullApi: ApiFromModules<{
   prmReferralPencapaian: typeof prmReferralPencapaian;
   roles: typeof roles;
   seed: typeof seed;
+  sertifikat: typeof sertifikat;
   staffTargets: typeof staffTargets;
   strukturDivisi: typeof strukturDivisi;
   strukturDivisiCrp: typeof strukturDivisiCrp;

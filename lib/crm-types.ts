@@ -42,6 +42,7 @@ export interface CrmTarget {
   statusKomisi?: "Sudah Diajukan" | "Belum Diajukan" | "Tidak Ada";
   statusSertifikat?: string;
   nomorSertifikat?: string;
+  sertifikatFileId?: string;
   tanggalKunjungan?: string;
   statusKunjungan?: string;
   catatanKunjungan?: string;
