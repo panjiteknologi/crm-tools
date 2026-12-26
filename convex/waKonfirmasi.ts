@@ -13,7 +13,7 @@ import type { Id } from "./_generated/dataModel";
 //   3. Meta mengirim nfm_reply ke webhook tsi-tools (pemilik nomor). tsi-tools
 //      meneruskan jawaban ber-flow_token "crm." ke
 //      {CONVEX_SITE_URL}/whatsapp/crm-flow-reply (lihat convex/http.ts).
-//   4. applyFlowReply: Lanjut → DONE, Tidak Lanjut → LOSS (hanya bila masih WAITING
+//   4. applyFlowReply: Lanjut → PROSES, Tidak Lanjut → LOSS (hanya bila masih WAITING
 //      atau SUSPEND — template suspend memakai Flow yang sama).
 //
 // Env Convex crm-tools — `npx convex env set <NAME> <value>`:
@@ -383,7 +383,7 @@ export const applyFlowReply = internalMutation({
         .join(" — ");
       await ctx.db.patch(id, {
         ...jejak,
-        status: "DONE",
+        status: "PROSES",
         ...(tahun && bulan ? { bulanAudit: `${tahun}-${String(bulan).padStart(2, "0")}-01` } : {}),
         keterangan: t.keterangan ? `${t.keterangan}\n${catatanBaru}` : catatanBaru,
         updatedAt: now,

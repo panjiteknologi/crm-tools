@@ -575,7 +575,7 @@ export function SuratSuspendDialog({ target, onClose }: { target: CrmTarget; onC
                   </div>
                 </div>
                 <p className="mt-3 text-center text-[11px] text-gray-500 dark:text-gray-400">
-                  Preview template <span className="font-mono">surat_suspend_crm</span> — jawaban Lanjut → DONE, Tidak Lanjut → LOSS
+                  Preview template <span className="font-mono">surat_suspend_crm</span> — jawaban Lanjut → PROSES, Tidak Lanjut → LOSS
                 </p>
               </div>
             )}

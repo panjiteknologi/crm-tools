@@ -22,7 +22,7 @@ import { TAHAPAN, clean, formatPhone, formatTanggal, makeFlowToken, metaError } 
 //        {{4}} akhir masa suspend
 //   Button FLOW (index 0) — Flow yang sama dengan template_lanjut_loss_crm.
 //        Jawaban masuk lewat /whatsapp/crm-flow-reply → applyFlowReply:
-//        Lanjut → DONE, Tidak Lanjut → LOSS.
+//        Lanjut → PROSES, Tidak Lanjut → LOSS.
 
 export const generateUploadUrl = mutation({
   args: {},

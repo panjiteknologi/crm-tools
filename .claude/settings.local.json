@@ -53,7 +53,13 @@
       "Bash(Get-Content \"D:\\\\PROJECT\\\\crm-tools\\\\app\\\\dashboard-manager\\\\laporan-kunjungan\\\\page.tsx\")",
       "Bash(Select-String \"useState|Month|Year|month|year|bulan|tahun\")",
       "Bash(Select-Object -First 20)",
-      "Bash(Select-Object -ExpandProperty FullName)"
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Get-Content *)",
+      "Bash(Select-String -Path \"D:\\\\PROJECT\\\\crm-tools\\\\app\\\\dashboard-manager\\\\dashboard-data\\\\page.tsx\" -Pattern \"dataWithAssociate|dataForStandar|dataForEaCode|dataForTrimmingChart|dataWithSalesTtdNotif|TrenBulananChart|matchesStandar\" -n)",
+      "Bash(Select-Object LineNumber, Line)",
+      "Bash(Format-Table -AutoSize)",
+      "PowerShell(Get-ChildItem -Path \"D:\\\\PROJECT\\\\crm-tools\" -Depth 2 | Where-Object { $_.PSIsContainer } | Select-Object FullName)",
+      "PowerShell(Get-Content \"D:\\\\PROJECT\\\\crm-tools\\\\app\\\\dashboard-manager\\\\crm-data\\\\page.tsx\" | Select-Object -Skip 680 -First 100 | ForEach-Object { $_.ToString\\(\\) })"
     ],
     "deny": [],
     "ask": []
