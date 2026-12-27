@@ -62,6 +62,8 @@ export interface CrmTarget {
   waKonfirmasiError?: string;
   waKonfirmasiJawaban?: string;
   waKonfirmasiRespondedAt?: number;
+  suratAuditStorageId?: string;
+  suratAuditNomor?: string;
   waSuspendTo?: string;
   waSuspendSentAt?: number;
   waSuspendMessageId?: string;

@@ -94,13 +94,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { type DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
-import { useAction, useQuery } from "convex/react";
-import { toast } from "sonner";
+import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { CrmTarget } from "@/lib/crm-types";
 import { CrmBulkEditDialog } from "@/components/crm-bulk-edit-dialog";
 import { EditCrmDialog } from "@/components/crm-edit-dialog";
+import { SuratAuditDialog } from "@/components/surat-audit-dialog";
 import { SuratSuspendDialog } from "@/components/surat-suspend-dialog";
 import { SertifikatDialog, useSertifikatPicker, useUploadSertifikat } from "@/components/sertifikat-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -791,26 +791,11 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
   const [waDialog, setWaDialog] = useState<{ open: boolean; phone: string; target: CrmTarget; message: string } | null>(null);
   const [waTab, setWaTab] = useState<"preview" | "edit">("preview");
   const [suspendTarget, setSuspendTarget] = useState<CrmTarget | null>(null);
+  const [auditTarget, setAuditTarget] = useState<{ target: CrmTarget; phone?: string } | null>(null);
   const [sertifikatTarget, setSertifikatTarget] = useState<CrmTarget | null>(null);
   const { upload: uploadSertifikat, uploadingId: uploadingSertifikatId } = useUploadSertifikat();
   const sertifikatPicker = useSertifikatPicker((t, f) => void uploadSertifikat(t, f));
   const openSertifikatPicker = sertifikatPicker.open;
-  const kirimKonfirmasiWa = useAction(api.waKonfirmasi.kirimKonfirmasi);
-  const [sendingKonfirmasi, setSendingKonfirmasi] = useState(false);
-
-  const handleKirimKonfirmasi = useCallback(async (target: CrmTarget, phone: string) => {
-    setSendingKonfirmasi(true);
-    try {
-      const res = await kirimKonfirmasiWa({ id: target._id, phone });
-      if (res.ok) toast.success(`Konfirmasi WA terkirim ke ${phone}`);
-      else toast.error("Gagal kirim konfirmasi WA", { description: res.error });
-    } catch (e) {
-      toast.error("Gagal kirim konfirmasi WA", { description: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setSendingKonfirmasi(false);
-    }
-  }, [kirimKonfirmasiWa]);
-
   const openWaDialog = useCallback((target: CrmTarget, phone: string) => {
     setWaDialog({ open: true, phone, target, message: buildWaMessage(target) });
     setWaTab("preview");
@@ -948,19 +933,24 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
       mkCol("status", "Status", (v, row) => {
         if (!v) return "-";
         const badge = <Badge variant="outline" className={`text-[10px] ${getStatusBadgeColor(String(v))}`}>{String(v)}</Badge>;
-        if (String(v).toUpperCase() !== "SUSPEND") return badge;
+        const status = String(v).toUpperCase();
+        if (status !== "SUSPEND" && status !== "WAITING") return badge;
         const t = row.original;
+        const suspend = status === "SUSPEND";
+        const surat = suspend ? "surat suspend" : "pemberitahuan audit";
+        const sentAt = suspend ? t.waSuspendSentAt : t.waKonfirmasiSentAt;
+        const error = suspend ? t.waSuspendError : t.waKonfirmasiError;
         return (
           <div className="flex items-center gap-1">
             {badge}
-            <button onClick={e => { e.stopPropagation(); setSuspendTarget(t); }}
+            <button onClick={e => { e.stopPropagation(); if (suspend) setSuspendTarget(t); else setAuditTarget({ target: t }); }}
               className="relative flex items-center justify-center h-5 w-5 rounded hover:bg-green-50 dark:hover:bg-green-950/30 transition-colors cursor-pointer shrink-0"
-              title={t.waSuspendSentAt
-                ? `Surat suspend terakhir dikirim ${new Date(t.waSuspendSentAt).toLocaleString("id-ID")}${t.waSuspendError ? " (gagal)" : ""}`
-                : "Kirim notifikasi & surat suspend via WhatsApp"}>
+              title={sentAt
+                ? `WA ${surat} terakhir dikirim ${new Date(sentAt).toLocaleString("id-ID")}${error ? " (gagal)" : ""}`
+                : `Kirim ${surat} via WhatsApp`}>
               <WhatsAppIcon className="h-3 w-3 text-green-500" />
-              {t.waSuspendSentAt && (
-                <span className={`absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ${t.waSuspendError ? "bg-red-500" : "bg-green-600"}`} />
+              {sentAt && (
+                <span className={`absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ${error ? "bg-red-500" : "bg-green-600"}`} />
               )}
             </button>
           </div>
@@ -1797,6 +1787,10 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
         <SuratSuspendDialog key={suspendTarget._id} target={suspendTarget} onClose={() => setSuspendTarget(null)} />
       )}
 
+      {auditTarget && (
+        <SuratAuditDialog key={auditTarget.target._id} target={auditTarget.target} phone={auditTarget.phone} onClose={() => setAuditTarget(null)} />
+      )}
+
       {/* ── WhatsApp Dialog ── */}
       {waDialog && (
         <Dialog open={waDialog.open} onOpenChange={(open) => !open && setWaDialog(null)}>
@@ -1859,11 +1853,10 @@ export function CrmDataTable({ data, canEdit = false, showExport = true, onEdit,
               <Button variant="outline" onClick={() => setWaDialog(null)}>Batal</Button>
               {waDialog.target.status?.toUpperCase() === "WAITING" && (
                 <Button variant="outline" className="border-green-300 text-green-700 hover:bg-green-50"
-                  disabled={sendingKonfirmasi}
-                  title="Kirim template konfirmasi lanjut / tidak lanjut (WhatsApp Flow)"
-                  onClick={() => handleKirimKonfirmasi(waDialog.target, waDialog.phone)}>
+                  title="Surat pemberitahuan audit + konfirmasi lanjut / tidak lanjut (WhatsApp Flow)"
+                  onClick={() => { setAuditTarget({ target: waDialog.target, phone: waDialog.phone }); setWaDialog(null); }}>
                   <WhatsAppIcon className="h-4 w-4 mr-2 text-green-500" />
-                  {sendingKonfirmasi ? "Mengirim..." : "Kirim Konfirmasi Lanjut/Loss"}
+                  Kirim Konfirmasi Lanjut/Loss
                 </Button>
               )}
               <Button className="bg-green-600 hover:bg-green-700 text-white"

@@ -188,6 +188,8 @@ export default defineSchema({
     waKonfirmasiError: v.optional(v.string()), // error kirim terakhir
     waKonfirmasiJawaban: v.optional(v.string()), // LANJUT / TIDAK_LANJUT
     waKonfirmasiRespondedAt: v.optional(v.number()), // waktu klien menjawab
+    suratAuditStorageId: v.optional(v.id("_storage")), // PDF surat pemberitahuan audit terakhir (convex/waAudit.ts)
+    suratAuditNomor: v.optional(v.string()), // nomor surat pemberitahuan audit terakhir
     // Notifikasi suspend via WhatsApp + surat PDF (convex/waSuspend.ts)
     waSuspendTo: v.optional(v.string()), // nomor tujuan terakhir
     waSuspendSentAt: v.optional(v.number()), // waktu kirim terakhir

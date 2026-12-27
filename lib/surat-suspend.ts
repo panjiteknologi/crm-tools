@@ -32,7 +32,7 @@ const ANGKA_EN = [
   "seven", "eight", "nine", "ten", "eleven", "twelve",
 ];
 
-function parseYmd(s?: string): Date | null {
+export function parseYmd(s?: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s ?? "");
   if (!m) return null;
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
@@ -164,14 +164,14 @@ const BIRU_TUA = rgb(0.13, 0.2, 0.55);
 const BIRU = rgb(0.2, 0.38, 0.72);
 const HITAM = rgb(0, 0, 0);
 
-async function fetchBytes(url: string): Promise<ArrayBuffer> {
+export async function fetchBytes(url: string): Promise<ArrayBuffer> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Gagal memuat ${url} (${res.status})`);
   return res.arrayBuffer();
 }
 
 // Helvetica (WinAnsi) tidak bisa menulis karakter di luar Latin-1 — ganti yang umum, buang sisanya.
-function safe(s: string): string {
+export function safe(s: string): string {
   return s
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
@@ -180,7 +180,7 @@ function safe(s: string): string {
     .trim();
 }
 
-function wrap(text: string, font: PDFFont, size: number, maxW: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, maxW: number): string[] {
   const words = safe(text).split(" ");
   const lines: string[] = [];
   let cur = "";
@@ -195,7 +195,7 @@ function wrap(text: string, font: PDFFont, size: number, maxW: number): string[]
   return lines;
 }
 
-function underline(page: PDFPage, x: number, y: number, w: number, size: number) {
+export function underline(page: PDFPage, x: number, y: number, w: number, size: number) {
   page.drawLine({ start: { x, y: y - size * 0.14 }, end: { x: x + w, y: y - size * 0.14 }, thickness: size * 0.06, color: HITAM });
 }
 
