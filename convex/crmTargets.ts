@@ -514,6 +514,7 @@ export const bulkInsertCrmTargets = mutation({
         namaKonsultan: v.optional(v.string()),
         noTelpKonsultan: v.optional(v.string()),
         emailKonsultan: v.optional(v.string()),
+        picDirect: v.optional(v.string()),
         created_by: v.optional(v.id("users")),
       })
     ),
@@ -522,11 +523,20 @@ export const bulkInsertCrmTargets = mutation({
     const now = Date.now();
     const insertedIds = [];
 
+    // ensureSegmentInMaster membaca seluruh master segment, jadi cukup sekali
+    // per nama unik agar tidak melewati batas baca Convex (32.000 dokumen)
+    const segmentCache = new Map<string, string | undefined>();
+
     for (const target of args.targets) {
+      const segmentKey = (target.segment ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+      if (!segmentCache.has(segmentKey)) {
+        segmentCache.set(segmentKey, await ensureSegmentInMaster(ctx, target.segment));
+      }
+
       const id = await ctx.db.insert("crmTargets", {
         ...target,
         negara: target.negara || "Indonesia",
-        segment: await ensureSegmentInMaster(ctx, target.segment),
+        segment: segmentCache.get(segmentKey),
         createdAt: now,
         updatedAt: now,
         updated_by: target.created_by,

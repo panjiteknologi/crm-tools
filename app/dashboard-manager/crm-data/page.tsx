@@ -1683,7 +1683,7 @@ export default function CrmDataManagementPage() {
         const HEADER_MAP: Record<string, string> = {
           'Nama Perusahaan': 'namaPerusahaan', 'Tahun': 'tahun', 'Bulan Exp': 'bulanExpDate',
           'Produk': 'produk', 'PIC CRM': 'picCrm', 'Sales': 'sales',
-          'Associate': 'namaAssociate', 'Direct/Assoc': 'directOrAssociate', 'Grup': 'grup',
+          'Associate': 'namaAssociate', 'Assosiate': 'namaAssociate', 'Direct/Assoc': 'directOrAssociate', 'Grup': 'grup',
           'Status': 'status', 'Alasan': 'alasan', 'Catatan': 'catatanKunjungan', 'Keterangan': 'keterangan',
           'Category': 'category', 'Kuadran': 'kuadran', 'Luar Kota': 'luarKota',
           'Negara': 'negara', 'Provinsi': 'provinsi', 'Kota': 'kota', 'Alamat': 'alamat',
@@ -1696,6 +1696,8 @@ export default function CrmDataManagementPage() {
           'Status Pembayaran': 'statusPembayaran', 'Status Komisi': 'statusKomisi',
           'Status Sertifikat': 'statusSertifikat', 'No Sertifikat': 'nomorSertifikat', 'Tgl Kunjungan': 'tanggalKunjungan',
           'Status Kunjungan': 'statusKunjungan', 'Foto Bukti': 'fotoBuktiKunjungan',
+          'PIC Direct': 'picDirect', 'No Telp': 'noTelp', 'Email': 'email',
+          'Konsultan': 'namaKonsultan', 'Telp Konsultan': 'noTelpKonsultan', 'Email Konsultan': 'emailKonsultan',
         };
         const headers = jsonData[0].map((h: any) => {
           const raw = String(h).trim();
@@ -1703,6 +1705,7 @@ export default function CrmDataManagementPage() {
         });
         
         const targets: any[] = [];
+        const excelRows: number[] = []; // nomor baris Excel untuk tiap target
 
         // Process data rows
         for (let i = 1; i < jsonData.length; i++) {
@@ -1764,10 +1767,17 @@ export default function CrmDataManagementPage() {
             statusInvoice: normalizeStatusInvoice(obj['statusInvoice'] || obj['STATUS INVOICE'] || ''),
             statusPembayaran: normalizeStatusPembayaran(obj['statusPembayaran'] || obj['STATUS PEMBAYARAN'] || ''),
             statusKomisi: obj['statusKomisi'] || obj['STATUS KOMISI'] || undefined,
+            picDirect: obj['picDirect'] || obj['PIC DIRECT'] || undefined,
+            noTelp: obj['noTelp'] || obj['NO TELP'] || undefined,
+            email: obj['email'] || obj['EMAIL'] || undefined,
+            namaKonsultan: obj['namaKonsultan'] || obj['NAMA KONSULTAN'] || undefined,
+            noTelpKonsultan: obj['noTelpKonsultan'] || obj['NO TELP KONSULTAN'] || undefined,
+            emailKonsultan: obj['emailKonsultan'] || obj['EMAIL KONSULTAN'] || undefined,
             created_by: currentUser?._id, // Add current user ID
           };
 
           targets.push(target);
+          excelRows.push(i + 1);
         }
 
         
@@ -1783,15 +1793,30 @@ export default function CrmDataManagementPage() {
         toast.loading(`💾 Uploading ${targets.length} records to database...`, { id: 'import-toast', duration: Infinity });
         
 
-        // Bulk insert
-        const result = await createBulkInsert({ targets });
+        // Kirim per batch; tiap batch adalah transaksi terpisah
+        const IMPORT_BATCH_SIZE = 200;
+        let insertedCount = 0;
+        for (let start = 0; start < targets.length; start += IMPORT_BATCH_SIZE) {
+          try {
+            const result = await createBulkInsert({ targets: targets.slice(start, start + IMPORT_BATCH_SIZE) });
+            insertedCount += result.insertedCount;
+          } catch (error) {
+            if (insertedCount === 0) throw error;
+            throw new Error(
+              `${insertedCount} dari ${targets.length} data SUDAH tersimpan (sampai baris Excel ${excelRows[start - 1]}). ` +
+              `Sebelum import ulang, hapus baris 2-${excelRows[start - 1]} dari file supaya tidak dobel. ` +
+              `Penyebab: ${error instanceof Error ? error.message : error}`
+            );
+          }
+          toast.loading(`💾 Uploading ${insertedCount}/${targets.length} records to database...`, { id: 'import-toast', duration: Infinity });
+        }
         
 
         // Success!
         toast.success(
-          `✅ Successfully imported ${result.insertedCount} CRM targets!\n\n` +
+          `✅ Successfully imported ${insertedCount} CRM targets!\n\n` +
           `📊 File: ${file.name}\n` +
-          `📈 Records: ${result.insertedCount} rows\n` +
+          `📈 Records: ${insertedCount} rows\n` +
           `⏱️ Completed in: ${new Date().toLocaleTimeString()}`,
           {
             id: 'import-toast',
@@ -1892,8 +1917,24 @@ export default function CrmDataManagementPage() {
     // Return as is if already in YYYY-MM-DD format
     if (cleaned.match(/^\d{4}-\d{2}-\d{2}$/)) return cleaned;
 
-    // Handle Excel serial date format (numbers)
-    const excelDate = parseFloat(cleaned);
+    // Nama bulan Inggris & Indonesia (Mei/May, Agustus/August, Oktober/October, Desember/December)
+    const monthPrefixes = [['jan'], ['feb'], ['mar'], ['apr'], ['may', 'mei'], ['jun'], ['jul'], ['aug', 'agu', 'ags'], ['sep'], ['oct', 'okt'], ['nov', 'nop'], ['dec', 'des']];
+    const findMonthIndex = (name: string) =>
+      monthPrefixes.findIndex(prefixes => prefixes.some(m => name.toLowerCase().startsWith(m)));
+
+    // Handle "3 Desember 2026" / "3-Des-2026"
+    const dayMonthNameMatch = cleaned.match(/^(\d{1,2})[\/\-\s]+([a-zA-Z]+)[\/\-\s]+(\d{4})$/);
+    if (dayMonthNameMatch) {
+      const [, day, monthName, year] = dayMonthNameMatch;
+      const monthIndex = findMonthIndex(monthName);
+      if (monthIndex !== -1) {
+        return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
+
+    // Handle Excel serial date format (seluruh isi sel harus angka, supaya
+    // "31/12/2026" tidak terbaca sebagai serial 31)
+    const excelDate = /^\d+(\.\d+)?$/.test(cleaned) ? parseFloat(cleaned) : NaN;
     if (!isNaN(excelDate) && excelDate > 0) {
       // Excel epoch starts at 1900-01-01, but Excel incorrectly treats 1900 as a leap year
       // So we subtract 2 days to get the correct date
@@ -1934,11 +1975,10 @@ export default function CrmDataManagementPage() {
     }
 
     // Handle month names (Jan-2024, January 2024, etc.) - 4 digit year
-    const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
     const monthNameMatch = cleaned.match(/^([a-zA-Z]+)[\/\-\s]*(\d{4})$/i);
     if (monthNameMatch) {
       const [, monthName, year] = monthNameMatch;
-      const monthIndex = monthNames.findIndex(m => monthName.toLowerCase().startsWith(m));
+      const monthIndex = findMonthIndex(monthName);
       if (monthIndex !== -1) {
         return `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
       }
@@ -1948,7 +1988,7 @@ export default function CrmDataManagementPage() {
     const monthNameMatch2Digit = cleaned.match(/^([a-zA-Z]+)[\/\-\s]*(\d{2})$/i);
     if (monthNameMatch2Digit) {
       const [, monthName, shortYear] = monthNameMatch2Digit;
-      const monthIndex = monthNames.findIndex(m => monthName.toLowerCase().startsWith(m));
+      const monthIndex = findMonthIndex(monthName);
       if (monthIndex !== -1) {
         // Convert 2-digit year to 4-digit year
         // Assuming 00-29 = 2000-2029, 30-99 = 1930-1999
