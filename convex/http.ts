@@ -4,6 +4,8 @@ import type { ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { parseFlowReply, verifyFlowToken } from "./waKonfirmasi";
+import { aggregateContacts } from "./waBlastContacts";
+import type { ContactRow } from "./waBlastContacts";
 
 const http = httpRouter();
 
@@ -63,6 +65,32 @@ http.route({
     const from = typeof body.from === "string" ? body.from : undefined;
     const { status, result } = await processCrmFlowReply(ctx, responseJson, from);
     return Response.json(result, { status });
+  }),
+});
+
+// ── Kontak customer untuk WA Blast tsi-tools ─────────────────────────────────
+//   GET {CONVEX_SITE_URL}/whatsapp/blast-contacts
+//   Header  x-crm-wa-secret: <CRM_WA_SECRET>   (secret yang sama dengan di atas)
+http.route({
+  path: "/whatsapp/blast-contacts",
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const secret = process.env.CRM_WA_SECRET;
+    if (!secret || req.headers.get("x-crm-wa-secret") !== secret) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    const rows: ContactRow[] = [];
+    let cursor: string | null = null;
+    for (;;) {
+      const res: { isDone: boolean; continueCursor: string; rows: ContactRow[] } = await ctx.runQuery(
+        internal.waBlastContacts.page,
+        { paginationOpts: { numItems: 1000, cursor } },
+      );
+      rows.push(...res.rows);
+      if (res.isDone) break;
+      cursor = res.continueCursor;
+    }
+    return Response.json(aggregateContacts(rows), { headers: { "Cache-Control": "no-store" } });
   }),
 });
 

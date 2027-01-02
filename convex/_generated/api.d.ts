@@ -46,6 +46,7 @@ import type * as utils_rateLimiter from "../utils/rateLimiter.js";
 import type * as utils_simpleHash from "../utils/simpleHash.js";
 import type * as visitHistory from "../visitHistory.js";
 import type * as waAudit from "../waAudit.js";
+import type * as waBlastContacts from "../waBlastContacts.js";
 import type * as waKonfirmasi from "../waKonfirmasi.js";
 import type * as waSuspend from "../waSuspend.js";
 
@@ -94,6 +95,7 @@ declare const fullApi: ApiFromModules<{
   "utils/simpleHash": typeof utils_simpleHash;
   visitHistory: typeof visitHistory;
   waAudit: typeof waAudit;
+  waBlastContacts: typeof waBlastContacts;
   waKonfirmasi: typeof waKonfirmasi;
   waSuspend: typeof waSuspend;
 }>;
